@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const version = "0.1.2"
+const version = "0.1.3"
 
 var verbose bool
 
@@ -32,10 +32,12 @@ func main() {
 		configFlag  = flag.String("config", "", "Path config.json (default: %APPDATA%\\crest-trakteer\\config.json)")
 		testNotify  = flag.Bool("test-notify", false, "Kirim satu notice tes lewat crest-notify lalu keluar")
 		verboseFlag = flag.Bool("verbose", false, "Log lebih detail")
+		debugFlag   = flag.Bool("debug-log", false, "Tulis semua frame Pusher mentah ke debug.log di folder config (Channel ID disensor)")
 		versionFlag = flag.Bool("version", false, "Tampilkan versi lalu keluar")
 	)
 	flag.Parse()
 	verbose = *verboseFlag
+	debugEnabled = *debugFlag
 
 	if *versionFlag {
 		fmt.Printf("crest-trakteer %s\n", version)
@@ -51,6 +53,11 @@ func main() {
 		if err != nil {
 			log.Fatalf("tidak bisa menentukan path config: %v", err)
 		}
+	}
+	initDebugLog(configPath)
+	defer closeDebugLog()
+	if debugEnabled {
+		log.Println("Mode debug menyala: semua pesan Trakteer dicatat ke debug.log di folder config.")
 	}
 
 	if *testNotify {
@@ -86,6 +93,8 @@ func main() {
 	if err != nil {
 		log.Fatalf("Channel ID tidak valid: %v", err)
 	}
+	maskedID = decodedID
+	debugLogf("Channel ID ter-decode, panjang %d karakter (disensor di log).", len(decodedID))
 
 	if _, err := findCrestNotify(); err != nil {
 		log.Println("Peringatan: crest-notify tidak ditemukan. Notice tidak akan muncul sampai Crest terinstall.")

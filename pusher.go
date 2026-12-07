@@ -218,7 +218,8 @@ func logVerbose(format string, args ...interface{}) {
 // (1), dan pong-nya dikirim dengan data string "{}" yang tidak dikenali,
 // sehingga server tetap menutup koneksi tiap 60 detik (close 1006).
 // Di sini pong dikirim dengan data objek kosong, dan ping dikirim tiap
-// 30 detik.
+// 15 detik, setengah dari activity_timeout 30 yang dikirim server di
+// pusher:connection_established.
 func connectAndListen(decodedID string, onTip func(Tip)) error {
 	dialer := websocket.Dialer{
 		HandshakeTimeout: 15 * time.Second,
@@ -263,11 +264,14 @@ func connectAndListen(decodedID string, onTip func(Tip)) error {
 	}
 	log.Println("Menunggu tip...")
 
-	// Kirim ping sendiri tiap 30 detik. Berhenti saat koneksi ditutup.
+	// Kirim ping sendiri tiap 15 detik. Server Trakteer mengirim
+	// activity_timeout 30 di pusher:connection_established, jadi ping
+	// harus lebih cepat dari itu supaya koneksi tidak dianggap diam.
+	// Berhenti saat koneksi ditutup.
 	done := make(chan struct{})
 	defer close(done)
 	go func() {
-		ticker := time.NewTicker(30 * time.Second)
+		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
 		for {
 			select {
@@ -289,6 +293,7 @@ func connectAndListen(decodedID string, onTip func(Tip)) error {
 			return fmt.Errorf("koneksi putus: %w", err)
 		}
 		_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+		debugLogFrame(raw)
 		tip, err := parsePusherMessage(raw)
 		if err == errPusherPing {
 			if err := sendPong(); err != nil {
@@ -298,11 +303,13 @@ func connectAndListen(decodedID string, onTip func(Tip)) error {
 			continue
 		}
 		if err != nil {
-			log.Println("Peringatan: ada pesan dari Trakteer yang tidak bisa dibaca, dilewati.")
+			log.Printf("Peringatan: pesan '%s' dari Trakteer tidak bisa dibaca, dilewati.", frameEventName(raw))
+			debugLogf("PARSE GAGAL: %v", err)
 			logVerbose("peringatan: %v", err)
 			continue
 		}
 		if tip != nil {
+			debugLogf("TIP TERBACA: supporter=%s unit=%s qty=%d price=%d test=%v", tip.SupporterName, tip.Unit, tip.Quantity, tip.Price, tip.IsTest)
 			onTip(*tip)
 		}
 	}
