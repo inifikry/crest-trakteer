@@ -7,6 +7,13 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
+- GUI kini juga menulis ulang folder plugin Crest saat dijalankan,
+  sama seperti CLI. Kode export plugin (beserta file plugin yang
+  ter-embed) pindah dari package utama CLI ke `internal/core`,
+  sehingga kedua exe memakai fungsi yang sama
+  (`core.ExportPlugin`). Update plugin tidak lagi mengharuskan
+  membuka CLI: cukup buka GUI atau CLI, mana pun yang terakhir
+  dijalankan menentukan isi folder plugin.
 - Tab Latest Gift kini mengikuti settingan widget Activity Trakteer
   (endpoint `widget-settings`, token yang sama): tipe yang tampil
   mengikuti saklar showSupport/showLeaderboard/showSoundboard/
@@ -130,9 +137,10 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ### Diketahui
 - Auto-start belum ada di GUI; tetap lewat shortcut di
   `shell:startup` seperti CLI.
-- Folder plugin Crest hanya ditulis ulang oleh exe CLI; pengguna
-  yang hanya memakai GUI perlu menjalankan CLI sekali setelah
-  update supaya folder plugin ikut terbarui.
+- Folder plugin Crest ditulis ulang oleh exe GUI maupun CLI saat
+  dijalankan (isi folder mengikuti versi exe yang terakhir
+  dijalankan); update plugin tetap dengan install ulang dari folder
+  yang sama lewat Settings -> Plugins -> Folder.
 - GUI butuh WebView2 di Windows (sudah ada di Windows 10/11 modern).
 
 ## [0.1.7] - 2026-12-07

@@ -37,7 +37,7 @@ const version = "0.2.0"
 // dan GUI menampilkan versi lengkap (0.2.0-rc.4). Kosongkan ("")
 // untuk rilis final. const version di atas tetap versi dasar, karena
 // pengecekan CI membandingkannya dengan tag tanpa suffix -rc.
-const preRelease = "rc.12"
+const preRelease = "rc.13"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -114,14 +114,14 @@ func main() {
 	// ter-embed di exe, supaya folder yang di-import di Crest tidak
 	// ketinggalan versi. Crest menyalin folder ini saat install,
 	// jadi file di sini aman ditimpa.
-	pluginDir := defaultPluginDir(configPath)
-	if err := exportPlugin(pluginDir); err != nil {
+	pluginDir := core.DefaultPluginDir(configPath)
+	if err := core.ExportPlugin(pluginDir); err != nil {
 		log.Printf("peringatan: folder plugin gagal ditulis: %v", err)
 	} else if verbose {
 		log.Printf("folder plugin diperbarui: %s", pluginDir)
 	}
 	if *exportPluginFlag != "" {
-		if err := exportPlugin(*exportPluginFlag); err != nil {
+		if err := core.ExportPlugin(*exportPluginFlag); err != nil {
 			log.Fatalf("gagal menulis folder plugin: %v", err)
 		}
 		log.Printf("Folder plugin ditulis ke %s. Import lewat Settings -> Plugins -> Folder di Crest.", *exportPluginFlag)

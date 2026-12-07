@@ -17,7 +17,7 @@ const version = "0.2.0"
 // preRelease diisi saat kandidat uji, mis. "rc.4", supaya GUI
 // menampilkan versi lengkap (v0.2.0-rc.4). Kosongkan ("") untuk
 // rilis final. const version di atas tetap versi dasar.
-const preRelease = "rc.12"
+const preRelease = "rc.13"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -91,6 +91,14 @@ func (a *App) startup(ctx context.Context) {
 	}
 	if a.configPath != "" {
 		core.SetDebugLog(a.cfg.Debug, a.configPath, fullVersion())
+		// Folder plugin Crest ditulis ulang dari file yang
+		// ter-embed di exe ini juga, sama seperti CLI, supaya
+		// update plugin tidak lagi mengharuskan membuka CLI.
+		if err := core.ExportPlugin(core.DefaultPluginDir(a.configPath)); err != nil {
+			a.appendLog("Peringatan: folder plugin gagal diperbarui: " + err.Error())
+		} else {
+			a.appendLog("Folder plugin diperbarui.")
+		}
 	}
 	if _, err := core.FindCrestNotify(); err == nil {
 		a.crestOK = true

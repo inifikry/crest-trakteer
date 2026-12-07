@@ -1,4 +1,4 @@
-package main
+package core
 
 import (
 	"bytes"
@@ -9,23 +9,26 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 )
 
 //go:embed crest-plugin
 var pluginFiles embed.FS
 
-// pluginDir adalah folder plugin di samping config.json. Folder ini
-// yang di-import sekali lewat Settings -> Plugins -> Folder di Crest.
-// Crest menyalin isinya ke folder datanya sendiri, jadi update cukup
-// dengan install ulang dari folder yang sama (data plugin, termasuk
-// token kontrol, tetap tersimpan).
-func defaultPluginDir(configPath string) string {
+// DefaultPluginDir adalah folder plugin di samping config.json.
+// Folder ini yang di-import sekali lewat Settings -> Plugins ->
+// Folder di Crest. Crest menyalin isinya ke folder datanya sendiri,
+// jadi update cukup dengan install ulang dari folder yang sama (data
+// plugin, termasuk token kontrol, tetap tersimpan).
+func DefaultPluginDir(configPath string) string {
 	return filepath.Join(filepath.Dir(configPath), "plugin")
 }
 
-// exportPlugin menulis semua file plugin yang ter-embed ke dir.
-// File yang isinya sudah sama tidak ditulis ulang.
-func exportPlugin(dir string) error {
+// ExportPlugin menulis semua file plugin yang ter-embed ke dir.
+// File yang isinya sudah sama tidak ditulis ulang. Dipakai CLI dan
+// GUI, supaya folder plugin selalu mengikuti versi exe yang
+// terakhir dijalankan, mana pun yang dibuka.
+func ExportPlugin(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -71,6 +74,22 @@ type pluginManifest struct {
 
 var pluginIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`)
 var pluginVersionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
+// CheckPluginUIVersion memastikan baris versi di dalam UI plugin
+// (index.html) menampilkan versi exe yang diberikan, mis.
+// "0.2.0-rc.13" terkandung dalam "Trakteer Controls v0.2.0-rc.13".
+// Manifest tetap memakai versi X.Y.Z polos karena Crest menolak
+// suffix rc; versi lengkap hanya ditampilkan di dalam UI plugin.
+func CheckPluginUIVersion(version string) error {
+	data, err := fs.ReadFile(pluginFiles, "crest-plugin/index.html")
+	if err != nil {
+		return err
+	}
+	if !strings.Contains(string(data), version) {
+		return fmt.Errorf("index.html tidak menampilkan versi exe %q", version)
+	}
+	return nil
+}
 
 func loadPluginManifest() (*pluginManifest, error) {
 	data, err := fs.ReadFile(pluginFiles, "crest-plugin/crest-plugin.json")

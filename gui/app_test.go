@@ -22,8 +22,17 @@ func newTestApp(t *testing.T) (*App, string) {
 
 func TestGetVersion(t *testing.T) {
 	app, _ := newTestApp(t)
-	if got := app.GetVersion(); got != "0.2.0-rc.12" {
-		t.Errorf("GetVersion = %q, want 0.2.0-rc.12", got)
+	if got := app.GetVersion(); got != "0.2.0-rc.13" {
+		t.Errorf("GetVersion = %q, want 0.2.0-rc.13", got)
+	}
+}
+
+// TestPluginUIVersion memastikan baris versi di dalam UI plugin
+// menampilkan versi lengkap exe ini (mis. 0.2.0-rc.13).
+func TestPluginUIVersion(t *testing.T) {
+	app, _ := newTestApp(t)
+	if err := core.CheckPluginUIVersion(app.GetVersion()); err != nil {
+		t.Error(err)
 	}
 }
 
