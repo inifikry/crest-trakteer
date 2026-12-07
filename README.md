@@ -150,7 +150,11 @@ yang sama seperti `--control`, lewat `crest.fetch` ke
 terbaru (tip, Music Box, Mediashare, dan tipe lain) dari endpoint
 `activity-items` Stream Overlay 2.0, memakai token kontrol yang
 sama sebagai `stream_key`, diperbarui tiap 15 detik selagi tab
-terbuka. Tab Soundboard tidak ada lagi di plugin; kontrol
+terbuka. Isi tab mengikuti settingan widget Activity yang diatur
+di dashboard Trakteer (endpoint `widget-settings`): tipe yang
+tampil, teks template, format unit/nominal, jumlah item, tampil
+pesan/jam, dan urutan. Kalau settingan gagal ditarik, daftar
+tampil seperti biasa. Tab Soundboard tidak ada lagi di plugin; kontrol
 Soundboard tetap bisa dipakai lewat `--control --widget
 soundboard`.
 

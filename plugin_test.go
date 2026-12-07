@@ -53,6 +53,9 @@ func TestPluginManifest(t *testing.T) {
 	if !strings.Contains(string(html), "Latest Gift") || !strings.Contains(string(html), "gift-list") {
 		t.Errorf("index.html tidak punya tab Latest Gift")
 	}
+	if strings.Contains(string(html), `data-widget="soundboard"`) {
+		t.Errorf("index.html masih berisi tab Soundboard yang sudah diganti Latest Gift")
+	}
 	if !strings.Contains(string(html), "gift-updated") {
 		t.Errorf("index.html tidak punya penanda jam terakhir diperbarui")
 	}
@@ -60,8 +63,11 @@ func TestPluginManifest(t *testing.T) {
 	if !strings.Contains(string(js), "activity-items") || !strings.Contains(string(js), "stream_key") {
 		t.Errorf("app.js tidak memuat riwayat dari activity-items")
 	}
-	if strings.Contains(string(js), "soundboard") {
-		t.Errorf("app.js masih berisi soundboard yang sudah diganti tab Latest Gift")
+	// Entri aksi "soundboard" (tombol tab Soundboard) harus sudah
+	// hilang; kata soundboard sendiri masih boleh muncul di peta
+	// saklar tampil settingan widget (showSoundboard).
+	if strings.Contains(string(js), `"soundboard": [`) {
+		t.Errorf("app.js masih berisi tombol Soundboard yang sudah diganti tab Latest Gift")
 	}
 	// Item activity-items adalah feed item: datanya di payload/at,
 	// bukan di field atas item antrean mentah.
@@ -70,6 +76,13 @@ func TestPluginManifest(t *testing.T) {
 	}
 	if !strings.Contains(string(js), "Terakhir diperbarui") || !strings.Contains(string(js), "gift-updated") {
 		t.Errorf("app.js tidak menampilkan jam terakhir diperbarui")
+	}
+	// Latest Gift mengikuti settingan widget Activity Trakteer.
+	if !strings.Contains(string(js), "widget-settings") || !strings.Contains(string(js), "activityTemplates") {
+		t.Errorf("app.js tidak mengikuti settingan widget Activity")
+	}
+	if !strings.Contains(string(js), "showSupport") || !strings.Contains(string(js), "displayFormat") || !strings.Contains(string(js), "visibleItemCount") {
+		t.Errorf("app.js tidak menerapkan saklar tampil/format/jumlah dari settingan widget")
 	}
 }
 

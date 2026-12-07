@@ -2,7 +2,9 @@
    Tidak ada fetch/XHR/WebSocket di sini: semua permintaan jaringan
    lewat crest.fetch ke ws.trakteer.id, sesuai izin di manifest.
    Token kontrol disimpan di crest.storage milik plugin ini saja dan
-   dipakai juga sebagai stream_key untuk memuat riwayat hadiah. */
+   dipakai juga sebagai stream_key untuk memuat riwayat hadiah dan
+   settingan widget Activity (tipe yang tampil, template, format,
+   jumlah item, tampil pesan/jam, urutan). */
 
 const ACTIONS = {
   "alert": [
@@ -65,6 +67,10 @@ const FEED_TEMPLATES = {
 let widget = "alert";
 let token = null;
 let giftTimer = null;
+// Settingan widget Activity Trakteer (diatur pemilik di dashboard),
+// ditarik tiap kali riwayat dimuat. Null berarti belum/tidak berhasil
+// ditarik, dan daftar tampil seperti biasa.
+let giftSettings = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -134,13 +140,19 @@ function feedSupporter(it) {
 }
 
 function feedTime(it) {
+  if (giftSettings && giftSettings.activityShowTime === false) return "";
   const raw = it.at || it.played_at || it.queued_at || it.created_at || it.time || "";
   if (!raw) return "";
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return String(raw);
-  const hh = String(d.getHours()).padStart(2, "0");
-  const mm = String(d.getMinutes()).padStart(2, "0");
-  return hh + ":" + mm;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (giftSettings && giftSettings.activityTimeFormat === "12h") {
+    let h = d.getHours();
+    const ap = h >= 12 ? "PM" : "AM";
+    h = h % 12 || 12;
+    return h + ":" + pad(d.getMinutes()) + " " + ap;
+  }
+  return pad(d.getHours()) + ":" + pad(d.getMinutes());
 }
 
 function feedText(it) {
@@ -154,27 +166,99 @@ function feedText(it) {
     duration: p.duration || "",
     jumlah: p.jumlah || "",
     opsi: p.opsi || "",
-    produk: p.produk || ""
+    produk: p.produk || "",
+    soundboard: p.soundboard || ""
   };
-  const tpl = FEED_TEMPLATES[it.templateKey];
+  const tpl = giftTemplate(it);
+  let text;
   if (tpl) {
-    return tpl.replace(/\{(\w+)\}/g, (_, k) => vals[k] || "");
+    text = tpl.replace(/\{(\w+)\}/g, (_, k) => vals[k] || "");
+  } else {
+    // Fallback untuk templateKey yang belum dikenal: nama + label tipe
+    // + nilai payload yang ada (dukungan/lagu/durasi/dll).
+    const bits = [vals.dukungan, vals.song, vals.nama_mabar, vals.ranking, vals.duration, vals.produk, vals.soundboard].filter(Boolean);
+    text = vals.supporter + " • " + typeLabel(it.type || it.kind);
+    if (bits.length) text += " " + bits.join(" ");
   }
-  // Fallback untuk templateKey yang belum dikenal: nama + label tipe
-  // + nilai payload yang ada (dukungan/lagu/durasi/dll).
-  const bits = [vals.dukungan, vals.song, vals.nama_mabar, vals.ranking, vals.duration, vals.produk].filter(Boolean);
-  let text = vals.supporter + " • " + typeLabel(it.type || it.kind);
-  if (bits.length) text += " " + bits.join(" ");
+  const max = giftMaxLength(it);
+  if (max > 0 && text.length > max) text = text.slice(0, max) + "…";
   return text;
 }
 
 function feedMessage(it) {
+  if (giftSettings && giftSettings.activityShowSupportMessage === false) return "";
   if (it.isCensorMedia) return "";
   const p = feedPayload(it);
   return (p.pesan || it.supporter_message || it.message || "").trim();
 }
 
-function renderGifts(items) {
+// --- Settingan widget Activity ---
+// Endpoint widget-settings mengembalikan settingan yang sama dengan
+// yang diatur pemilik di dashboard (saklar tampil per tipe, template
+// tiap tipe, format unit/nominal, jumlah item, tampil pesan/jam,
+// format jam, urutan). Bentuk respons tidak didokumentasikan, jadi
+// terima objek langsung atau terbungkus settings/data.
+
+// Peta tipe feed ke saklar tampil di settingan widget.
+const TYPE_SHOW_FLAG = {
+  "support": "showSupport",
+  "leaderboard": "showLeaderboard",
+  "soundboard": "showSoundboard",
+  "duration": "showDuration",
+  "vote": "showVote"
+};
+
+function widgetSettings(body) {
+  if (!body || typeof body !== "object") return null;
+  const s = body.settings || body.data || body;
+  const inner = (s && s.settings) || s;
+  return (inner && typeof inner === "object") ? inner : null;
+}
+
+async function loadGiftSettings() {
+  try {
+    const q = new URLSearchParams({ stream_key: token, widget_type: "activity" });
+    const r = await crest.fetch(BASE + "/widget-settings?" + q.toString(), { method: "GET" });
+    if (r.status < 200 || r.status >= 300) return null;
+    let body = null;
+    try { body = JSON.parse(r.body); } catch (e) { body = null; }
+    return widgetSettings(body);
+  } catch (e) {
+    return null;
+  }
+}
+
+function templateSetting(key) {
+  const t = giftSettings && giftSettings.activityTemplates;
+  return (t && t[key]) || null;
+}
+
+// Template teks aksi: pakai template dari settingan widget bila ada,
+// kalau tidak pakai template bawaan plugin.
+function giftTemplate(it) {
+  const tpl = templateSetting(it.templateKey);
+  if (tpl && typeof tpl.template === "string" && tpl.template.trim() !== "") return tpl.template;
+  return FEED_TEMPLATES[it.templateKey] || null;
+}
+
+function giftMaxLength(it) {
+  const tpl = templateSetting(it.templateKey);
+  if (tpl && Number.isFinite(Number(tpl.maxLength)) && Number(tpl.maxLength) > 0) return Number(tpl.maxLength);
+  return 0;
+}
+
+// Item tampil hanya bila saklar tipenya menyala dan template-nya
+// aktif di settingan widget. Tanpa settingan, semua tampil.
+function giftVisible(it) {
+  if (!giftSettings) return true;
+  const flag = TYPE_SHOW_FLAG[it.type];
+  if (flag && giftSettings[flag] === false) return false;
+  const tpl = templateSetting(it.templateKey);
+  if (tpl && tpl.enabled === false) return false;
+  return true;
+}
+
+function renderGifts(items, max) {
   const list = $("gift-list");
   list.innerHTML = "";
   if (!items.length) {
@@ -184,7 +268,7 @@ function renderGifts(items) {
     list.appendChild(p);
     return;
   }
-  for (const it of items.slice(0, GIFT_MAX)) {
+  for (const it of items.slice(0, max || GIFT_MAX)) {
     const box = document.createElement("div");
     box.className = "gift";
     const head = document.createElement("div");
@@ -232,7 +316,10 @@ async function fetchGifts() {
   }
   setStatus("Memuat riwayat hadiah...");
   try {
-    const q = new URLSearchParams({ stream_key: token, widget_id: "activity", display_format: "unit" });
+    giftSettings = await loadGiftSettings();
+    const fmt = (giftSettings && (giftSettings.displayFormat === "nominal" || giftSettings.displayFormat === "unit"))
+      ? giftSettings.displayFormat : "unit";
+    const q = new URLSearchParams({ stream_key: token, widget_id: "activity", display_format: fmt });
     const r = await crest.fetch(BASE + "/activity-items?" + q.toString(), { method: "GET" });
     if (r.status < 200 || r.status >= 300) {
       let msg = "HTTP " + r.status;
@@ -245,8 +332,11 @@ async function fetchGifts() {
     }
     let body = null;
     try { body = JSON.parse(r.body); } catch (e) { body = null; }
-    const items = giftItems(body);
-    renderGifts(items);
+    let items = giftItems(body).filter(giftVisible);
+    if (giftSettings && giftSettings.newestPlacement === "bottom") items = items.slice().reverse();
+    const max = (giftSettings && Number.isFinite(Number(giftSettings.visibleItemCount)) && Number(giftSettings.visibleItemCount) > 0)
+      ? Number(giftSettings.visibleItemCount) : GIFT_MAX;
+    renderGifts(items, max);
     // Jam ini hanya diperbarui saat tarik data berhasil, supaya jam
     // yang tampil selalu jam data terakhir yang benar-benar baru.
     $("gift-updated").textContent = "Terakhir diperbarui " + clockNow() + ".";

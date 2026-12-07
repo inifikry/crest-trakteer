@@ -25,11 +25,16 @@ const stateText = {
   token: { empty: "Belum diisi", invalid: "Format tidak dikenal", valid: "Valid" },
 };
 
+// Peta state validasi ke class warna CSS (dot/tag hanya mengenal
+// grey/red/green; state dari Go dan preview bernama empty/invalid/valid).
+const stateClass = { empty: "grey", invalid: "red", valid: "green" };
+
 function setFieldState(kind, state) {
   const dot = $(kind + "-dot");
   const tag = $(kind + "-tag");
-  dot.className = "dot " + state;
-  tag.className = "tag " + state;
+  const cls = stateClass[state] || "grey";
+  dot.className = "dot " + cls;
+  tag.className = "tag " + cls;
   tag.textContent = stateText[kind][state] || state;
 }
 
@@ -186,6 +191,92 @@ document.querySelectorAll(".ctl").forEach((b) => {
       $("control-state").textContent = "Gagal: " + e;
     }
   });
+});
+
+// Roll text di footer (diadaptasi dari Animata, MIT): "inifikry"
+// dipecah satu unit per karakter; tiap unit berisi sizer (pengatur
+// lebar) dan stack dua baris teks yang sama. Saat hover/fokus, stack
+// bergeser -50% dengan stagger per karakter. State: closed ->
+// animating -> open; hover ulang saat open mengulang dari awal.
+function initRollText(el, text) {
+  const staggerMs = 32;
+  const durationMs = 250;
+  const sr = document.createElement("span");
+  sr.className = "sr-only";
+  sr.textContent = text;
+  el.appendChild(sr);
+  const track = document.createElement("span");
+  track.className = "roll-text__track";
+  track.setAttribute("aria-hidden", "true");
+  const stacks = [];
+  [...text].forEach((ch, i) => {
+    const unit = document.createElement("span");
+    unit.className = "roll-unit";
+    unit.style.setProperty("--roll-delay", i * staggerMs + "ms");
+    unit.style.setProperty("--roll-unit-duration", durationMs + "ms");
+    const sizer = document.createElement("span");
+    sizer.className = "roll-unit__sizer";
+    sizer.textContent = ch;
+    const stack = document.createElement("span");
+    stack.className = "roll-unit__stack";
+    const l1 = document.createElement("span");
+    l1.className = "roll-unit__line";
+    l1.textContent = ch;
+    const l2 = document.createElement("span");
+    l2.className = "roll-unit__line";
+    l2.textContent = ch;
+    stack.appendChild(l1);
+    stack.appendChild(l2);
+    unit.appendChild(sizer);
+    unit.appendChild(stack);
+    track.appendChild(unit);
+    stacks.push(stack);
+  });
+  el.appendChild(track);
+  let phase = "closed";
+  let remaining = 0;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function playOpen() {
+    if (phase === "animating") return;
+    if (reduced) {
+      el.classList.add("roll-text--open");
+      phase = "open";
+      return;
+    }
+    remaining = stacks.length;
+    if (phase === "open") {
+      el.classList.remove("roll-text--open");
+      phase = "closed";
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.classList.add("roll-text--animating");
+        phase = "animating";
+      }));
+      return;
+    }
+    el.classList.add("roll-text--animating");
+    phase = "animating";
+  }
+  stacks.forEach((stack) => {
+    stack.addEventListener("animationend", () => {
+      if (phase !== "animating") return;
+      remaining -= 1;
+      if (remaining <= 0) {
+        el.classList.remove("roll-text--animating");
+        el.classList.add("roll-text--open");
+        phase = "open";
+      }
+    });
+  });
+  el.addEventListener("mouseenter", playOpen);
+  el.addEventListener("focus", playOpen);
+}
+
+initRollText($("credit-name"), "inifikry");
+
+$("x-btn").addEventListener("click", () => {
+  if (window.runtime && window.runtime.BrowserOpenURL) {
+    window.runtime.BrowserOpenURL("https://x.com/inifikry");
+  }
 });
 
 document.addEventListener("DOMContentLoaded", refresh);

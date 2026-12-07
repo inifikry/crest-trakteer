@@ -25,15 +25,15 @@
       <input id="control-token" type="password" autocomplete="off" placeholder="Token dari URL halaman Controls (trv2-...)">
     </label>
     <p class="hint" id="token-state"></p>
-    <button id="save-btn" class="primary">Simpan</button>
+    <button id="save-btn" class="primary swipe"><span class="swipe-first">Simpan</span><span class="swipe-second">Simpan</span></button>
     <p class="hint" id="save-state"></p>
   </section>
 
   <section class="card">
     <h2>Watcher</h2>
     <div class="row">
-      <button id="toggle-btn" class="primary">Mulai</button>
-      <button id="test-btn">Kirim Notifikasi Tes</button>
+      <button id="toggle-btn" class="primary shine">Mulai</button>
+      <button id="test-btn" class="swipe"><span class="swipe-first">Kirim Notifikasi Tes</span><span class="swipe-second">Kirim Notifikasi Tes</span></button>
     </div>
     <p class="hint" id="watcher-state">Watcher berhenti.</p>
     <p class="hint">Tip diterima: <span id="tip-count">0</span></p>
@@ -63,7 +63,13 @@
     <div id="log"></div>
   </section>
 
-  <footer id="config-path"></footer>
+  <footer>
+    <div id="config-path"></div>
+    <div class="foot-row">
+      <span class="credit">Made with ❤ by <span id="credit-name" class="roll-text" tabindex="0"></span></span>
+      <button id="x-btn" type="button" title="X @inifikry"><span class="x-label">X</span><span class="x-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg></span></button>
+    </div>
+  </footer>
 </div>
 <script src="/wails/ipc.js"></script>
 <script src="/wails/runtime.js"></script>

@@ -7,6 +7,20 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
+- Tab Latest Gift kini mengikuti settingan widget Activity Trakteer
+  (endpoint `widget-settings`, token yang sama): tipe yang tampil
+  mengikuti saklar showSupport/showLeaderboard/showSoundboard/
+  showDuration/showVote dan aktif tidaknya tiap template, teks aksi
+  memakai template dari settingan, format dukungan mengikuti
+  displayFormat (unit/nominal), jumlah item mengikuti
+  visibleItemCount, pesan mengikuti activityShowSupportMessage, jam
+  mengikuti activityShowTime dan format 12/24 jam, urutan mengikuti
+  newestPlacement. Kalau settingan gagal ditarik, daftar tampil
+  seperti biasa.
+- Footer GUI: "Made with ❤ by inifikry" dengan efek roll text
+  Animata pada nama (bukan hyperlink), dan tombol X ke
+  x.com/inifikry dengan efek hover interaction (logo X muncul
+  melenting di atas label saat hover).
 - Tab Latest Gift menampilkan jam terakhir diperbarui
   ("Terakhir diperbarui HH:MM:SS") di samping tombol Muat ulang,
   supaya terlihat kapan riwayat terakhir berhasil ditarik. Jam
@@ -46,6 +60,10 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ### Diperbaiki
 - Jendela cmd tidak lagi berkedip saat GUI memanggil crest-notify
   (proses anak disembunyikan di Windows).
+- Titik indikator Channel ID dan Token Kontrol kini tampil untuk
+  semua warna (abu/merah/hijau). Sebelumnya nama class warnanya
+  salah ("dot valid" bukan "dot green") sehingga titik transparan
+  dan teks Valid tetap putih.
 - Tab Latest Gift kini membaca bentuk feed item activity-items
   yang benar: nama, dukungan, dan pesan ada di dalam `payload`,
   waktu ada di `at`, dan teks aksi mengikuti `templateKey`.
@@ -67,6 +85,13 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 - Tab Soundboard dihapus dari plugin Trakteer Controls (diganti
   Latest Gift); kontrol Soundboard tetap bisa dipakai lewat CLI
   (`--control --widget soundboard`).
+- Tombol "Mulai" memakai efek shining button Animata (bilah kilau
+  menyapu tombol saat hover).
+- Tombol Simpan dan Kirim Notifikasi Tes memakai efek swipe button
+  Animata (lapis kedua naik dari bawah saat hover).
+- Lencana status watcher di kanan atas diubah tampilannya supaya
+  jelas sebagai label, bukan tombol (titik warna + teks, tanpa
+  latar pil).
 - Kartu notifikasi tes di GUI dan CLI kini memakai format kartu tip
   asli, termasuk contoh pesan dukungan di baris kedua. Pesan
   dukungan pada tip asli memang sudah tampil di baris kedua kartu
