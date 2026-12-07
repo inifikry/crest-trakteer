@@ -13,31 +13,34 @@ import (
 	"time"
 )
 
-// findCrestNotify mencari crest-notify.exe. Urutannya:
-// 1. yang ada di PATH (versi Store sudah di PATH lewat WindowsApps),
-// 2. %LOCALAPPDATA%\Microsoft\WindowsApps\crest-notify.exe (versi Store),
-// 3. %LOCALAPPDATA%\Crest\crest-notify.exe (versi installer).
+// findCrestNotify mencari crest-notify.exe. Urutannya sengaja jalur
+// yang sudah dikenal dulu, baru PATH: exe dari PATH yang tidak dikenal
+// tidak boleh mengalahkan lokasi resmi Crest.
+// 1. %LOCALAPPDATA%\Microsoft\WindowsApps\crest-notify.exe (versi Store),
+// 2. %LOCALAPPDATA%\Crest\crest-notify.exe (versi installer),
+// 3. yang ada di PATH.
 func findCrestNotify() (string, error) {
+	if runtime.GOOS == "windows" {
+		localAppData := os.Getenv("LOCALAPPDATA")
+		if localAppData != "" {
+			candidates := []string{
+				filepath.Join(localAppData, "Microsoft", "WindowsApps", "crest-notify.exe"),
+				filepath.Join(localAppData, "Crest", "crest-notify.exe"),
+			}
+			for _, candidate := range candidates {
+				if _, err := os.Stat(candidate); err == nil {
+					return candidate, nil
+				}
+			}
+		}
+	}
 	if path, err := exec.LookPath("crest-notify"); err == nil {
 		return path, nil
 	}
 	if runtime.GOOS != "windows" {
 		return "", fmt.Errorf("crest-notify hanya ada di Windows")
 	}
-	localAppData := os.Getenv("LOCALAPPDATA")
-	if localAppData == "" {
-		return "", fmt.Errorf("crest-notify tidak ditemukan di PATH dan LOCALAPPDATA kosong")
-	}
-	candidates := []string{
-		filepath.Join(localAppData, "Microsoft", "WindowsApps", "crest-notify.exe"),
-		filepath.Join(localAppData, "Crest", "crest-notify.exe"),
-	}
-	for _, candidate := range candidates {
-		if _, err := os.Stat(candidate); err == nil {
-			return candidate, nil
-		}
-	}
-	return "", fmt.Errorf("crest-notify tidak ditemukan di PATH, %s", strings.Join(candidates, ", "))
+	return "", fmt.Errorf("crest-notify tidak ditemukan di lokasi Crest maupun di PATH")
 }
 
 func runCrestNotify(ctx context.Context, args ...string) error {

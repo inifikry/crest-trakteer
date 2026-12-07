@@ -2,7 +2,9 @@ package main
 
 import (
 	"encoding/base64"
+	"strings"
 	"testing"
+	"time"
 )
 
 func TestFormatIDR(t *testing.T) {
@@ -107,6 +109,44 @@ func TestParseRealReplayPayloads(t *testing.T) {
 		if got := formatTipBody(*tip); got != f.body {
 			t.Errorf("frame %d: body = %q, want %q", i, got, f.body)
 		}
+	}
+}
+
+func TestSeenTipsDedup(t *testing.T) {
+	seen := newSeenTips(10 * time.Minute)
+	tip := Tip{TipID: "abc123", SupporterName: "Budi"}
+	if seen.isDuplicate(tip) {
+		t.Error("first tip should not be a duplicate")
+	}
+	if !seen.isDuplicate(tip) {
+		t.Error("same tip_id within retention should be a duplicate")
+	}
+	other := Tip{TipID: "def456", SupporterName: "Budi"}
+	if seen.isDuplicate(other) {
+		t.Error("different tip_id should not be a duplicate")
+	}
+	noID := Tip{SupporterName: "Budi"}
+	if seen.isDuplicate(noID) || seen.isDuplicate(noID) {
+		t.Error("tips without tip_id should never be deduped")
+	}
+}
+
+func TestDecodeChannelIDValidation(t *testing.T) {
+	valid, err := decodeChannelID("dGVzdC1kdW1teS0xMjM=")
+	if err != nil || valid != "test-dummy-123" {
+		t.Errorf("valid ID: got %q, err %v", valid, err)
+	}
+	// Hasil decode mengandung spasi: ditolak.
+	bad := "aGVsbG8gd29ybGQ=" // "hello world"
+	if _, err := decodeChannelID(bad); err == nil {
+		t.Error("decoded ID with a space should be rejected")
+	}
+	// Input terlalu panjang: ditolak sebelum decode.
+	if _, err := decodeChannelID(strings.Repeat("A", 600)); err == nil {
+		t.Error("overlong input should be rejected")
+	}
+	if _, err := decodeChannelID("bukan-base64!!!"); err == nil {
+		t.Error("invalid base64 should be rejected")
 	}
 }
 

@@ -30,7 +30,12 @@ Trakteer (WebSocket, Laravel Echo / Pusher)
 - Tip terakhir juga ditulis ke `latest-tip.json` di sebelah config,
   supaya OBS atau tool lain bisa membacanya tanpa server.
 - Kalau koneksi putus, exe mencoba lagi sendiri dengan backoff
-  (2 detik, naik sampai 60 detik).
+  (2 detik, naik sampai 30 detik, plus jitter kecil). Kalau putus
+  5 kali cepat berturut-turut, exe memberi petunjuk untuk cek
+  koneksi internet.
+- Tip yang sama tidak dikirim dua kali: tip dengan `tip_id` yang sama
+  dalam 10 menit hanya diberitahu sekali, supaya reconnect atau
+  kirim ulang server tidak jadi kartu ganda di Crest.
 
 ## Download
 
@@ -76,8 +81,14 @@ crest-trakteer.exe --channel <Channel ID>
 crest-trakteer.exe --config <path config.json>
 crest-trakteer.exe --test-notify
 crest-trakteer.exe --verbose
+crest-trakteer.exe --debug-log
 crest-trakteer.exe --version
 ```
+
+`--debug-log` mencatat semua frame Pusher mentah ke `debug.log` di
+folder config, dengan Channel ID disensor jadi `***`. Pakai ini bila
+ada tip yang tidak muncul, lalu kirim `debug.log` saat melapor.
+File ini dirotasi bila sudah lebih dari 5 MB.
 
 ## Build dari source
 

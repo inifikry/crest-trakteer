@@ -14,15 +14,17 @@ import (
 	"flag"
 	"fmt"
 	"log"
+	"math/rand"
 	"os"
 	"os/signal"
 	"path/filepath"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 )
 
-const version = "0.1.4"
+const version = "0.1.5"
 
 var verbose bool
 
@@ -107,7 +109,15 @@ func main() {
 	defer stop()
 
 	burst := newBurstTracker(20 * time.Second)
+	seen := newSeenTips(10 * time.Minute)
 	onTip := func(tip Tip) {
+		// Dedup: server kadang mengirim tip yang sama dua kali
+		// (misalnya setelah reconnect). Satu tip_id yang sama dalam
+		// 10 menit hanya diberitahu sekali.
+		if seen.isDuplicate(tip) {
+			logVerbose("tip duplikat dilewati: %s", tip.TipID)
+			return
+		}
 		// Log default sengaja tidak menampilkan nama supporter, unit,
 		// atau nominal, supaya aman bila cmd terlihat di layar.
 		// Detail itu sudah tampil di kartu Crest-nya sendiri.
@@ -133,39 +143,45 @@ func main() {
 
 	log.Printf("crest-trakteer %s jalan. (Ctrl+C untuk berhenti)", version)
 	backoff := 2 * time.Second
+	consecutiveShortFailures := 0
 	for {
 		if ctx.Err() != nil {
 			log.Println("Berhenti.")
 			return
 		}
-		err := func() error {
+		err, duration := func() (error, time.Duration) {
 			start := time.Now()
 			err := connectAndListen(decodedID, onTip)
-			if err == nil {
-				return nil
-			}
-			// Kalau koneksi sempat bertahan lama, reset backoff supaya
-			// reconnect berikutnya tidak menunggu lama tanpa alasan.
-			if time.Since(start) > 60*time.Second {
-				backoff = 2 * time.Second
-			}
-			return err
+			return err, time.Since(start)
 		}()
 		if ctx.Err() != nil {
 			log.Println("Berhenti.")
 			return
 		}
-		// Pesan default ramah, tanpa kode error teknis. Detail teknis
-		// hanya muncul di --verbose, dan backoff direset tiap kali
-		// koneksi berhasil bertahan, supaya reconnect tidak makin lama
-		// tanpa alasan.
-		log.Printf("Koneksi terputus, mencoba lagi dalam %d detik...", int(backoff.Seconds()))
+		// Kalau koneksi sempat bertahan lama, reset backoff supaya
+		// reconnect berikutnya tidak menunggu lama tanpa alasan.
+		if duration > 60*time.Second {
+			backoff = 2 * time.Second
+			consecutiveShortFailures = 0
+		} else {
+			consecutiveShortFailures++
+			// Lima kali putus cepat berturut-turut biasanya bukan
+			// gangguan sesaat, tapi internet atau server Trakteer.
+			// Beri petunjuk sekali, jangan spam tiap reconnect.
+			if consecutiveShortFailures == 5 {
+				log.Println("Koneksi putus 5 kali berturut-turut. Cek koneksi internet dan apakah socket.trakteer.id bisa dijangkau.")
+			}
+		}
+		// Jitter kecil supaya reconnect tidak selalu jatuh di detik
+		// yang sama bila banyak klien putus bersamaan.
+		delay := backoff + time.Duration(rand.Intn(1000))*time.Millisecond
+		log.Printf("Koneksi terputus, mencoba lagi dalam %d detik...", int(delay.Seconds()))
 		logVerbose("koneksi terputus: %v", err)
 		select {
 		case <-ctx.Done():
 			log.Println("Berhenti.")
 			return
-		case <-time.After(backoff):
+		case <-time.After(delay):
 		}
 		if backoff < 30*time.Second {
 			backoff *= 2
@@ -194,5 +210,36 @@ func writeLatestTip(configPath string, tip Tip) {
 	if err != nil {
 		return
 	}
-	_ = os.WriteFile(filepath.Join(dir, "latest-tip.json"), data, 0o600)
+	_ = writeFileAtomic(filepath.Join(dir, "latest-tip.json"), data, 0o600)
+}
+
+// seenTips mengingat tip_id yang sudah diberitahu, supaya tip yang sama
+// tidak dikirim dua kali ke Crest bila server mengirimnya ulang.
+type seenTips struct {
+	mu        sync.Mutex
+	seen      map[string]time.Time
+	retention time.Duration
+}
+
+func newSeenTips(retention time.Duration) *seenTips {
+	return &seenTips{seen: make(map[string]time.Time), retention: retention}
+}
+
+func (s *seenTips) isDuplicate(tip Tip) bool {
+	if tip.TipID == "" {
+		return false
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	now := time.Now()
+	if t, ok := s.seen[tip.TipID]; ok && now.Sub(t) < s.retention {
+		return true
+	}
+	for id, t := range s.seen {
+		if now.Sub(t) >= s.retention {
+			delete(s.seen, id)
+		}
+	}
+	s.seen[tip.TipID] = now
+	return false
 }

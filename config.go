@@ -35,6 +35,9 @@ func decodeChannelID(channelID string) (string, error) {
 	if trimmed == "" {
 		return "", errors.New("channel ID kosong")
 	}
+	if len(trimmed) > 512 {
+		return "", errors.New("channel ID terlalu panjang")
+	}
 	decoded, err := base64.StdEncoding.DecodeString(trimmed)
 	if err != nil {
 		// Coba dengan padding yang diperbaiki, karena ada yang menyalin
@@ -51,6 +54,17 @@ func decodeChannelID(channelID string) (string, error) {
 	result := strings.TrimSpace(string(decoded))
 	if result == "" {
 		return "", errors.New("channel ID hasil decode kosong")
+	}
+	if len(result) > 128 {
+		return "", errors.New("channel ID hasil decode terlalu panjang")
+	}
+	// Suffix channel Pusher hanya boleh berisi karakter ini. Menolak
+	// karakter lain mencegah channel aneh bila yang ditempel bukan
+	// Channel ID Trakteer (misalnya URL atau token lain).
+	for _, r := range result {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' || r == '.') {
+			return "", fmt.Errorf("channel ID hasil decode mengandung karakter tidak valid: %q", r)
+		}
 	}
 	return result, nil
 }
@@ -70,14 +84,40 @@ func loadConfig(path string) (*Config, error) {
 	return &cfg, nil
 }
 
-func saveConfig(path string, cfg *Config) error {
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
+// writeFileAtomic menulis lewat file sementara di folder yang sama lalu
+// rename, supaya pembaca (misalnya OBS yang membaca latest-tip.json)
+// tidak pernah melihat file setengah tertulis bila exe mati di tengah
+// penulisan atau PC mati mendadak.
+func writeFileAtomic(path string, data []byte, perm os.FileMode) error {
+	dir := filepath.Dir(path)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
+	tmp, err := os.CreateTemp(dir, ".tmp-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	defer os.Remove(tmpName)
+	if _, err := tmp.Write(data); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Chmod(perm); err != nil {
+		tmp.Close()
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		return err
+	}
+	return os.Rename(tmpName, path)
+}
+
+func saveConfig(path string, cfg *Config) error {
 	data, err := json.MarshalIndent(cfg, "", "  ")
 	if err != nil {
 		return err
 	}
 	// 0600: Channel ID hanya boleh dibaca pemilik akun di PC ini.
-	return os.WriteFile(path, data, 0o600)
+	return writeFileAtomic(path, data, 0o600)
 }

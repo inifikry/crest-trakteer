@@ -29,6 +29,12 @@ func initDebugLog(configPath string) {
 	}
 	dir := filepath.Dir(configPath)
 	path := filepath.Join(dir, "debug.log")
+	// Rotasi sederhana: bila log sudah lebih dari 5 MB, pindahkan ke
+	// debug.log.old supaya file tidak tumbuh tanpa batas.
+	if info, err := os.Stat(path); err == nil && info.Size() > 5<<20 {
+		_ = os.Remove(filepath.Join(dir, "debug.log.old"))
+		_ = os.Rename(path, filepath.Join(dir, "debug.log.old"))
+	}
 	f, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
 	if err != nil {
 		log.Printf("Peringatan: tidak bisa menulis debug.log: %v", err)

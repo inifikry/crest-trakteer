@@ -4,6 +4,25 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.5] - 2026-12-07
+
+### Diperbaiki
+- File `config.json` dan `latest-tip.json` kini ditulis secara atomik
+  (file sementara lalu rename), supaya OBS tidak pernah membaca file
+  setengah tertulis.
+- Tip yang sama tidak lagi dikirim dua kali ke Crest: dedup berdasarkan
+  `tip_id` selama 10 menit.
+- `crest-notify.exe` kini dicari di lokasi resmi Crest dulu, baru PATH.
+
+### Diubah
+- Channel ID hasil decode divalidasi: maksimal 128 karakter dan hanya
+  boleh berisi huruf, angka, `-`, `_`, `.`.
+- Backoff reconnect ditambah jitter kecil, cap 30 detik; setelah 5 kali
+  putus cepat berturut-turut, exe memberi petunjuk cek koneksi.
+- `debug.log` dirotasi bila sudah lebih dari 5 MB.
+- CI: `go test -race`, timeout 10 menit, dan release gagal bila versi
+  di `main.go` tidak cocok dengan tag.
+
 ## [0.1.4] - 2026-12-07
 
 ### Diperbaiki
