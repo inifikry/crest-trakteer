@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -52,7 +53,11 @@ func TestSaveConfigPersists0600(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Mode().Perm() != 0o600 {
+	// Windows tidak mengenal bit permission Unix: os.WriteFile
+	// dengan 0600 tetap menghasilkan 0666. Di sana file
+	// dilindungi oleh ACL folder %APPDATA% milik pemakai sendiri,
+	// jadi cek 0600 hanya berlaku di Unix.
+	if runtime.GOOS != "windows" && info.Mode().Perm() != 0o600 {
 		t.Errorf("config perm = %o, want 0600", info.Mode().Perm())
 	}
 	cfg, err := core.LoadConfig(path)
