@@ -75,6 +75,10 @@ jobs:
           fi
           echo "Exe yang ditandatangani: $SIGNED_EXE"
           cp "$SIGNED_EXE" crest-trakteer.exe
+      - name: Beri nama file sesuai versi rilis
+        # Aset rilis memuat versi, mis. crest-trakteer-v0.2.0-rc.2.exe,
+        # supaya file dari versi berbeda tidak tertukar di Downloads.
+        run: mv crest-trakteer.exe "crest-trakteer-${GITHUB_REF_NAME}.exe"
       - name: Susun catatan rilis
         run: |
           # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v";
@@ -112,13 +116,13 @@ jobs:
           # pre-release GitHub, bukan rilis final.
           case "$GITHUB_REF_NAME" in
             *-rc.*)
-              gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
+              gh release create "$GITHUB_REF_NAME" "crest-trakteer-${GITHUB_REF_NAME}.exe" \
                 --title "$GITHUB_REF_NAME" \
                 --notes-file RELEASE_NOTES.md \
                 --prerelease
               ;;
             *)
-              gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
+              gh release create "$GITHUB_REF_NAME" "crest-trakteer-${GITHUB_REF_NAME}.exe" \
                 --title "$GITHUB_REF_NAME" \
                 --notes-file RELEASE_NOTES.md
               ;;
@@ -151,6 +155,9 @@ jobs:
       - name: Unggah exe GUI ke rilis
         # Di PowerShell, $GITHUB_REF_NAME adalah variabel PowerShell
         # kosong, bukan env var; pakai ekspresi GitHub di sini.
-        run: gh release upload "${{ github.ref_name }}" gui/build/bin/crest-trakteer-gui.exe --clobber
+        # Nama aset memuat versi, mis. crest-trakteer-gui-v0.2.0-rc.2.exe.
+        run: |
+          Rename-Item -Path gui/build/bin/crest-trakteer-gui.exe -NewName "crest-trakteer-gui-${{ github.ref_name }}.exe"
+          gh release upload "${{ github.ref_name }}" "gui/build/bin/crest-trakteer-gui-${{ github.ref_name }}.exe" --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
