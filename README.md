@@ -157,7 +157,7 @@ pesan/jam, dan urutan (item terbaru di atas, kecuali settingan
 newestPlacement-nya "bottom"). Kalau settingan gagal ditarik, daftar
 tampil seperti biasa dan baris status memberitahunya. Versi plugin
 di manifest tetap 0.2.0 (Crest hanya menerima versi X.Y.Z polos);
-versi lengkap rc ditampilkan di dalam UI plugin, di baris bawah.
+versi lengkap ditampilkan di dalam UI plugin, di baris bawah.
 Folder plugin ditulis ulang oleh GUI maupun CLI saat dijalankan,
 jadi update tidak lagi mengharuskan membuka CLI. Tab Soundboard tidak ada lagi di plugin; kontrol
 Soundboard tetap bisa dipakai lewat `--control --widget
