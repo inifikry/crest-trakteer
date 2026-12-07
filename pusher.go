@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/gorilla/websocket"
@@ -112,6 +113,16 @@ func parseTipPayload(notifBytes []byte) (*Tip, string, error) {
 	return nil, notifType, fmt.Errorf("payload tip tidak berisi field tip yang dikenal: %s", truncateForLog(notifBytes, 500))
 }
 
+// maskChannel menyensor nama channel: hanya 3 karakter pertama yang
+// ditampilkan, sisanya "***". Channel ID adalah pengenal akun kreator,
+// jadi tidak boleh tampil utuh di log yang bisa terlihat di layar.
+func maskChannel(channel string) string {
+	if len(channel) <= 6 {
+		return "***"
+	}
+	return channel[:3] + "***"
+}
+
 func truncateForLog(b []byte, max int) string {
 	s := strings.TrimSpace(string(b))
 	if len(s) > max {
@@ -186,44 +197,109 @@ func subscribe(conn *websocket.Conn, channel string) error {
 	return conn.WriteMessage(websocket.TextMessage, raw)
 }
 
+// logVerbose hanya mencetak bila --verbose dipakai. Log default sengaja
+// ramah dan tidak menampilkan Channel ID, nama channel, atau detail
+// teknis, supaya aman bila jendela cmd tidak sengaja tampil di layar.
+func logVerbose(format string, args ...interface{}) {
+	if verbose {
+		log.Printf(format, args...)
+	}
+}
+
 // connectAndListen membuka satu koneksi Pusher, subscribe ke channel tip
 // asli dan channel tes, lalu memanggil onTip untuk setiap tip. Fungsi ini
 // kembali hanya bila koneksi putus atau context dibatalkan; pemanggil yang
 // mengatur reconnect dengan backoff.
+//
+// Keepalive: server Pusher menutup koneksi yang diam setelah
+// activity_timeout (di Trakteer terlihat 60 detik). Karena itu klien
+// harus (1) menjawab pusher:ping dari server dengan pusher:pong, dan
+// (2) mengirim ping sendiri secara berkala. v0.1.0/v0.1.1 hanya melakukan
+// (1), dan pong-nya dikirim dengan data string "{}" yang tidak dikenali,
+// sehingga server tetap menutup koneksi tiap 60 detik (close 1006).
+// Di sini pong dikirim dengan data objek kosong, dan ping dikirim tiap
+// 30 detik.
 func connectAndListen(decodedID string, onTip func(Tip)) error {
 	dialer := websocket.Dialer{
 		HandshakeTimeout: 15 * time.Second,
 	}
 	conn, _, err := dialer.Dial(pusherURL, nil)
 	if err != nil {
-		return fmt.Errorf("gagal connect ke %s: %w", pusherHost, err)
+		return fmt.Errorf("gagal connect: %w", err)
 	}
 	defer conn.Close()
-	log.Printf("terhubung ke %s", pusherHost)
+	log.Println("Terhubung ke Trakteer.")
+	logVerbose("terhubung ke %s", pusherHost)
+
+	writeMu := &sync.Mutex{}
+	writeJSON := func(v interface{}) error {
+		writeMu.Lock()
+		defer writeMu.Unlock()
+		_ = conn.SetWriteDeadline(time.Now().Add(10 * time.Second))
+		return conn.WriteJSON(v)
+	}
+	sendPong := func() error {
+		return writeJSON(map[string]interface{}{"event": "pusher:pong", "data": map[string]interface{}{}})
+	}
+	sendPing := func() error {
+		return writeJSON(map[string]interface{}{"event": "pusher:ping", "data": map[string]interface{}{}})
+	}
+
+	// Ping level WebSocket juga dijawab otomatis oleh gorilla bila tidak
+	// ada handler, tapi set eksplisit supaya deadline baca ikut reset.
+	conn.SetPongHandler(func(appData string) error {
+		_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
+		return nil
+	})
+	_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 
 	realChannel := "creator-stream." + decodedID
 	testChannel := "creator-stream-test." + decodedID
 	for _, channel := range []string{realChannel, testChannel} {
 		if err := subscribe(conn, channel); err != nil {
-			return fmt.Errorf("gagal subscribe %s: %w", channel, err)
+			return fmt.Errorf("gagal subscribe: %w", err)
 		}
-		log.Printf("subscribe: %s", channel)
+		logVerbose("subscribe: %s", maskChannel(channel))
 	}
+	log.Println("Menunggu tip...")
+
+	// Kirim ping sendiri tiap 30 detik. Berhenti saat koneksi ditutup.
+	done := make(chan struct{})
+	defer close(done)
+	go func() {
+		ticker := time.NewTicker(30 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+				if err := sendPing(); err != nil {
+					logVerbose("ping gagal: %v", err)
+					return
+				}
+				logVerbose("ping terkirim")
+			}
+		}
+	}()
 
 	for {
 		_, raw, err := conn.ReadMessage()
 		if err != nil {
 			return fmt.Errorf("koneksi putus: %w", err)
 		}
+		_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 		tip, err := parsePusherMessage(raw)
 		if err == errPusherPing {
-			pong := map[string]string{"event": "pusher:pong", "data": "{}"}
-			rawPong, _ := json.Marshal(pong)
-			_ = conn.WriteMessage(websocket.TextMessage, rawPong)
+			if err := sendPong(); err != nil {
+				return fmt.Errorf("gagal kirim pong: %w", err)
+			}
+			logVerbose("pong terkirim (menjawab ping server)")
 			continue
 		}
 		if err != nil {
-			log.Printf("peringatan: %v", err)
+			log.Println("Peringatan: ada pesan dari Trakteer yang tidak bisa dibaca, dilewati.")
+			logVerbose("peringatan: %v", err)
 			continue
 		}
 		if tip != nil {

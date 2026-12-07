@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const version = "0.1.1"
+const version = "0.1.2"
 
 var verbose bool
 
@@ -64,7 +64,7 @@ func main() {
 	cfg, err := loadConfig(configPath)
 	if err != nil {
 		if !os.IsNotExist(err) {
-			log.Fatalf("tidak bisa membaca config %s: %v", configPath, err)
+			log.Fatalf("tidak bisa membaca config: %v", err)
 		}
 		cfg = &Config{Source: "Trakteer"}
 	}
@@ -77,9 +77,9 @@ func main() {
 			log.Fatal("Channel ID kosong. Isi dari trakteer.id/manage/webhook/websocket, lalu jalankan lagi.")
 		}
 		if err := saveConfig(configPath, cfg); err != nil {
-			log.Fatalf("tidak bisa menyimpan config %s: %v", configPath, err)
+			log.Fatalf("tidak bisa menyimpan config: %v", err)
 		}
-		log.Printf("Channel ID tersimpan di %s", configPath)
+		log.Println("Channel ID tersimpan.")
 	}
 
 	decodedID, err := decodeChannelID(cfg.ChannelID)
@@ -88,10 +88,10 @@ func main() {
 	}
 
 	if _, err := findCrestNotify(); err != nil {
-		log.Printf("peringatan: %v. Notice tidak akan muncul sampai crest-notify ditemukan.", err)
+		log.Println("Peringatan: crest-notify tidak ditemukan. Notice tidak akan muncul sampai Crest terinstall.")
 		log.Println("Pastikan Crest terinstall dan Live notices menyala di Settings -> Notices.")
 	} else {
-		log.Println("crest-notify ditemukan.")
+		logVerbose("crest-notify ditemukan.")
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -99,46 +99,69 @@ func main() {
 
 	burst := newBurstTracker(20 * time.Second)
 	onTip := func(tip Tip) {
-		log.Printf("tip masuk: %s • %d %s • Rp%s", tip.SupporterName, tip.Quantity, tip.Unit, formatIDR(tip.Price))
+		// Log default sengaja tidak menampilkan nama supporter, unit,
+		// atau nominal, supaya aman bila cmd terlihat di layar.
+		// Detail itu sudah tampil di kartu Crest-nya sendiri.
+		log.Println("Tip baru diterima, mengirim ke Crest...")
+		logVerbose("tip masuk: %s • %d %s • Rp%s", tip.SupporterName, tip.Quantity, tip.Unit, formatIDR(tip.Price))
 		writeLatestTip(configPath, tip)
 		if burst.handle(tip) {
 			count, total := burst.burstStats()
 			if err := notifyBurst(ctx, cfg.Source, count, total); err != nil {
-				log.Printf("gagal kirim notice agregat: %v", err)
+				log.Println("Gagal mengirim ke Crest, cek Live notices di Crest.")
+				logVerbose("gagal kirim notice agregat: %v", err)
 			}
 			updatePart(ctx, count, total)
 			return
 		}
 		if err := notifyTip(ctx, cfg.Source, tip); err != nil {
-			log.Printf("gagal kirim notice: %v", err)
+			log.Println("Gagal mengirim ke Crest, cek Live notices di Crest.")
+			logVerbose("gagal kirim notice: %v", err)
 			return
 		}
 		updatePart(ctx, 1, tip.Price)
 	}
 
-	log.Printf("crest-trakteer %s jalan. Menunggu tip Trakteer... (Ctrl+C untuk berhenti)", version)
+	log.Printf("crest-trakteer %s jalan. (Ctrl+C untuk berhenti)", version)
 	backoff := 2 * time.Second
 	for {
 		if ctx.Err() != nil {
-			log.Println("berhenti.")
+			log.Println("Berhenti.")
 			return
 		}
-		err := connectAndListen(decodedID, onTip)
+		err := func() error {
+			start := time.Now()
+			err := connectAndListen(decodedID, onTip)
+			if err == nil {
+				return nil
+			}
+			// Kalau koneksi sempat bertahan lama, reset backoff supaya
+			// reconnect berikutnya tidak menunggu lama tanpa alasan.
+			if time.Since(start) > 60*time.Second {
+				backoff = 2 * time.Second
+			}
+			return err
+		}()
 		if ctx.Err() != nil {
-			log.Println("berhenti.")
+			log.Println("Berhenti.")
 			return
 		}
-		log.Printf("koneksi terputus: %v. Mencoba lagi dalam %s...", err, backoff)
+		// Pesan default ramah, tanpa kode error teknis. Detail teknis
+		// hanya muncul di --verbose, dan backoff direset tiap kali
+		// koneksi berhasil bertahan, supaya reconnect tidak makin lama
+		// tanpa alasan.
+		log.Printf("Koneksi terputus, mencoba lagi dalam %d detik...", int(backoff.Seconds()))
+		logVerbose("koneksi terputus: %v", err)
 		select {
 		case <-ctx.Done():
-			log.Println("berhenti.")
+			log.Println("Berhenti.")
 			return
 		case <-time.After(backoff):
 		}
-		if backoff < 60*time.Second {
+		if backoff < 30*time.Second {
 			backoff *= 2
-			if backoff > 60*time.Second {
-				backoff = 60 * time.Second
+			if backoff > 30*time.Second {
+				backoff = 30 * time.Second
 			}
 		}
 	}
