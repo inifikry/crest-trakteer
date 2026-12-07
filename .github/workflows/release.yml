@@ -13,6 +13,10 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Secret tidak bisa dipakai langsung di `if:` (konteks secrets
+    # tidak tersedia di sana), jadi dipetakan dulu ke env job.
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -42,14 +46,14 @@ jobs:
       # cara daftarnya.
       - name: Unggah exe untuk SignPath
         id: upload-unsigned-artifact
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: crest-trakteer-unsigned
           path: crest-trakteer.exe
           if-no-files-found: error
       - name: Minta tanda tangan SignPath
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
@@ -60,7 +64,7 @@ jobs:
           wait-for-completion: true
           output-artifact-directory: signed
       - name: Pakai exe yang sudah ditandatangani
-        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
         run: |
           SIGNED_EXE=$(find signed -name '*.exe' -print -quit)
           if [ -z "$SIGNED_EXE" ]; then
