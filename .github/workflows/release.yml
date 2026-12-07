@@ -20,8 +20,12 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25"
+      - name: Cek versi cocok dengan tag
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          grep -q "const version = \"$VERSION\"" main.go || { echo "main.go version tidak cocok dengan tag $GITHUB_REF_NAME"; exit 1; }
       - run: go vet ./...
-      - run: go test ./...
+      - run: go test -race ./...
       - run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.exe .
       - name: Susun catatan rilis
         run: |

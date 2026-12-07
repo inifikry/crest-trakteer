@@ -1,3 +1,14 @@
+# Build output
 crest-trakteer.exe
 crest-trakteer
+*.exe
+
+# Data lokal pemakai, jangan pernah masuk repo
+config.json
+latest-tip.json
+debug.log
+debug.log.old
+.tmp-*
+
+# Go
 /tmp/
