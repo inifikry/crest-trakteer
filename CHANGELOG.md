@@ -27,6 +27,12 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 - Jendela cmd tidak lagi berkedip saat GUI memanggil crest-notify
   (proses anak disembunyikan di Windows).
 
+### Diubah
+- Nama file exe di rilis kini memuat versi, mis.
+  `crest-trakteer-gui-v0.2.0-rc.2.exe` dan
+  `crest-trakteer-v0.2.0-rc.2.exe`, supaya file dari versi berbeda
+  tidak tertukar di Downloads.
+
 ### Diketahui
 - Auto-start belum ada di GUI; tetap lewat shortcut di
   `shell:startup` seperti CLI.

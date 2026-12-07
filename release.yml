@@ -1,0 +1,163 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+  # Dibutuhkan oleh aksi SignPath untuk membaca detail job dan artifact.
+  actions: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    # Secret tidak bisa dipakai langsung di `if:` (konteks secrets
+    # tidak tersedia di sana), jadi dipetakan dulu ke env job.
+    env:
+      SIGNPATH_API_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Ambil semua riwayat dan tag, supaya tag sebelumnya bisa
+          # ditemukan untuk changelog otomatis.
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25"
+      - name: Cek versi cocok dengan tag
+        run: |
+          # Tag pre-release seperti v0.2.0-rc.1 memakai versi dasar
+          # yang sama dengan rilis finalnya (0.2.0).
+          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
+          grep -q "const version = \"$VERSION\"" main.go || { echo "main.go version tidak cocok dengan tag $GITHUB_REF_NAME"; exit 1; }
+      - run: go vet ./...
+      - run: go test -race ./...
+      - run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.exe .
+      # Penandatanganan Windows via SignPath Foundation (gratis untuk
+      # open source). Langkah ini hanya jalan bila secret/variabel
+      # SignPath sudah diisi di repo Settings; bila belum, rilis tetap
+      # jalan seperti biasa dengan exe yang belum ditandatangani.
+      # Yang harus diisi setelah disetujui SignPath:
+      #   Secret   SIGNPATH_API_TOKEN        (token CI user SignPath)
+      #   Variable SIGNPATH_ORGANIZATION_ID  (GUID organisasi SignPath)
+      #   Variable SIGNPATH_PROJECT_SLUG     (default: crest-trakteer)
+      #   Variable SIGNPATH_SIGNING_POLICY_SLUG (default: release-signing)
+      # Lihat README.md bagian "Penandatanganan (SignPath)" untuk
+      # cara daftarnya.
+      - name: Unggah exe untuk SignPath
+        id: upload-unsigned-artifact
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: crest-trakteer-unsigned
+          path: crest-trakteer.exe
+          if-no-files-found: error
+      - name: Minta tanda tangan SignPath
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'crest-trakteer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Pakai exe yang sudah ditandatangani
+        if: ${{ env.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: |
+          SIGNED_EXE=$(find signed -name '*.exe' -print -quit)
+          if [ -z "$SIGNED_EXE" ]; then
+            echo "SignPath tidak mengembalikan file exe"; ls -R signed; exit 1
+          fi
+          echo "Exe yang ditandatangani: $SIGNED_EXE"
+          cp "$SIGNED_EXE" crest-trakteer.exe
+      - name: Beri nama file sesuai versi rilis
+        # Aset rilis memuat versi, mis. crest-trakteer-v0.2.0-rc.2.exe,
+        # supaya file dari versi berbeda tidak tertukar di Downloads.
+        run: mv crest-trakteer.exe "crest-trakteer-${GITHUB_REF_NAME}.exe"
+      - name: Susun catatan rilis
+        run: |
+          # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v";
+          # tag pre-release seperti v0.2.0-rc.1 memakai bagian 0.2.0).
+          VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
+          awk "/^## \[$VERSION\]/{flag=1;next} /^## \[/{flag=0} flag" CHANGELOG.md > RELEASE_NOTES.md
+          # 1b. Tag pre-release diberi penanda di atas catatan rilis.
+          case "$GITHUB_REF_NAME" in
+            *-rc.*)
+              { echo "**Versi uji (pre-release).** Jangan dipakai untuk live sebelum dites."; echo ""; cat RELEASE_NOTES.md; } > RELEASE_NOTES.tmp
+              mv RELEASE_NOTES.tmp RELEASE_NOTES.md
+              ;;
+          esac
+          # 2. Changelog otomatis GitHub (daftar commit sejak tag sebelumnya).
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            echo "" >> RELEASE_NOTES.md
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" -f previous_tag_name="$PREV_TAG" --jq .body >> RELEASE_NOTES.md
+          fi
+          # 3. Kalau exe rilis ini ditandatangani SignPath, sebutkan di
+          # halaman rilis, karena form aplikasi SignPath mensyaratkan
+          # halaman download menyebut pemakaian SignPath Foundation.
+          if [ -n "$SIGNPATH_API_TOKEN" ]; then
+            echo "" >> RELEASE_NOTES.md
+            echo "Exe Windows pada rilis ini ditandatangani dengan sertifikat code signing dari SignPath Foundation." >> RELEASE_NOTES.md
+          fi
+          echo "--- Catatan rilis untuk $GITHUB_REF_NAME ---"
+          cat RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Buat rilis GitHub
+        run: |
+          # Tag pre-release (mis. v0.2.0-rc.1) dibuat sebagai
+          # pre-release GitHub, bukan rilis final.
+          case "$GITHUB_REF_NAME" in
+            *-rc.*)
+              gh release create "$GITHUB_REF_NAME" "crest-trakteer-${GITHUB_REF_NAME}.exe" \
+                --title "$GITHUB_REF_NAME" \
+                --notes-file RELEASE_NOTES.md \
+                --prerelease
+              ;;
+            *)
+              gh release create "$GITHUB_REF_NAME" "crest-trakteer-${GITHUB_REF_NAME}.exe" \
+                --title "$GITHUB_REF_NAME" \
+                --notes-file RELEASE_NOTES.md
+              ;;
+          esac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Exe GUI dibangun di Windows asli (Wails butuh WebView2 dan gcc)
+  # lalu diunggah sebagai aset kedua di rilis yang sama.
+  release-gui:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: choco install mingw -y
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+      - run: go vet ./...
+        working-directory: gui
+      - run: go test ./...
+        working-directory: gui
+      - run: wails build -platform windows/amd64
+        working-directory: gui
+      - name: Unggah exe GUI ke rilis
+        # Di PowerShell, $GITHUB_REF_NAME adalah variabel PowerShell
+        # kosong, bukan env var; pakai ekspresi GitHub di sini.
+        # Nama aset memuat versi, mis. crest-trakteer-gui-v0.2.0-rc.2.exe.
+        run: |
+          Rename-Item -Path gui/build/bin/crest-trakteer-gui.exe -NewName "crest-trakteer-gui-${{ github.ref_name }}.exe"
+          gh release upload "${{ github.ref_name }}" "gui/build/bin/crest-trakteer-gui-${{ github.ref_name }}.exe" --clobber
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

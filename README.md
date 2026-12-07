@@ -39,23 +39,25 @@ Trakteer (WebSocket, Laravel Echo / Pusher)
 
 ## Download
 
-Buka halaman **Releases** di repo ini, download `crest-trakteer.exe`
-untuk Windows (amd64). Tidak perlu install, cukup jalankan.
+Buka halaman **Releases** di repo ini, download
+`crest-trakteer-v0.2.0.exe` untuk Windows (amd64). Tidak perlu
+install, cukup jalankan. Nama file di rilis selalu memuat versi,
+mis. `crest-trakteer-v0.2.0-rc.2.exe` untuk versi uji.
 
-Ada juga versi GUI: `crest-trakteer-gui.exe`, jendela pengaturan
+Ada juga versi GUI: `crest-trakteer-gui-v0.2.0.exe`, jendela pengaturan
 dengan tombol, tanpa perlu terminal. Lihat bagian
 [Aplikasi GUI](#aplikasi-gui-windows) di bawah.
 
 ## Aplikasi GUI (Windows)
 
-`crest-trakteer-gui.exe` adalah aplikasi jendela native (dibangun
+`crest-trakteer-gui-v0.2.0.exe` adalah aplikasi jendela native (dibangun
 dengan Wails v2), untuk yang lebih nyaman mengatur tanpa terminal.
 Fungsinya sama dengan CLI, dan memakai `config.json` yang sama, jadi
 pengaturan yang disimpan di GUI berlaku juga di CLI, dan sebaliknya.
 
 Cara pakai:
 
-1. Jalankan `crest-trakteer-gui.exe`.
+1. Jalankan `crest-trakteer-gui-v0.2.0.exe`.
 2. Isi **Channel ID** (dari
    https://trakteer.id/manage/webhook/websocket) dan **Token
    Kontrol** (dari URL halaman Controls, bila mau memakai tombol
