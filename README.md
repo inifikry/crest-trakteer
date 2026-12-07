@@ -156,8 +156,9 @@ tampil, teks template, format unit/nominal, jumlah item, tampil
 pesan/jam, dan urutan (item terbaru di atas, kecuali settingan
 newestPlacement-nya "bottom"). Kalau settingan gagal ditarik, daftar
 tampil seperti biasa dan baris status memberitahunya. Versi plugin
-yang terpasang mengikuti versi exe (mis. 0.2.0-rc.11), jadi tiap
-rc bisa dibedakan di daftar plugin Crest. Tab Soundboard tidak ada lagi di plugin; kontrol
+di manifest tetap 0.2.0 (Crest hanya menerima versi X.Y.Z polos);
+versi lengkap rc ditampilkan di dalam UI plugin, di baris bawah.
+Tab Soundboard tidak ada lagi di plugin; kontrol
 Soundboard tetap bisa dipakai lewat `--control --widget
 soundboard`.
 

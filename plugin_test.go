@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -60,6 +59,11 @@ func TestPluginManifest(t *testing.T) {
 	if !strings.Contains(string(html), "gift-updated") {
 		t.Errorf("index.html tidak punya penanda jam terakhir diperbarui")
 	}
+	// Versi lengkap exe ditampilkan di dalam UI plugin (bukan di
+	// manifest, karena Crest hanya menerima versi X.Y.Z polos).
+	if !strings.Contains(string(html), fullVersion()) {
+		t.Errorf("index.html tidak menampilkan versi lengkap exe %q", fullVersion())
+	}
 	js, _ := fs.ReadFile(pluginFiles, "crest-plugin/app.js")
 	if !strings.Contains(string(js), "activity-items") || !strings.Contains(string(js), "stream_key") {
 		t.Errorf("app.js tidak memuat riwayat dari activity-items")
@@ -92,7 +96,7 @@ func TestExportPlugin(t *testing.T) {
 	if err := exportPlugin(dir); err != nil {
 		t.Fatal(err)
 	}
-	for _, name := range []string{"index.html", "app.js", "style.css"} {
+	for _, name := range []string{"crest-plugin.json", "index.html", "app.js", "style.css"} {
 		got, err := os.ReadFile(filepath.Join(dir, name))
 		if err != nil {
 			t.Fatalf("file hasil export hilang: %s", name)
@@ -102,19 +106,6 @@ func TestExportPlugin(t *testing.T) {
 			t.Errorf("isi %s tidak sama dengan embed", name)
 		}
 	}
-	// crest-plugin.json yang di-export memakai versi lengkap exe
-	// (mis. 0.2.0-rc.11), bukan versi dasar di embed.
-	got, err := os.ReadFile(filepath.Join(dir, "crest-plugin.json"))
-	if err != nil {
-		t.Fatalf("crest-plugin.json hasil export hilang: %v", err)
-	}
-	var m pluginManifest
-	if err := json.Unmarshal(got, &m); err != nil {
-		t.Fatalf("crest-plugin.json hasil export tidak valid: %v", err)
-	}
-	if m.Version != fullVersion() {
-		t.Errorf("versi plugin hasil export %q, want %q", m.Version, fullVersion())
-	}
 	// Export kedua harus idempotent dan memperbaiki file yang diubah.
 	if err := os.WriteFile(filepath.Join(dir, "app.js"), []byte("rusak"), 0o644); err != nil {
 		t.Fatal(err)
@@ -122,7 +113,7 @@ func TestExportPlugin(t *testing.T) {
 	if err := exportPlugin(dir); err != nil {
 		t.Fatal(err)
 	}
-	got, _ = os.ReadFile(filepath.Join(dir, "app.js"))
+	got, _ := os.ReadFile(filepath.Join(dir, "app.js"))
 	want, _ := fs.ReadFile(pluginFiles, "crest-plugin/app.js")
 	if string(got) != string(want) {
 		t.Errorf("export kedua tidak memperbaiki app.js")

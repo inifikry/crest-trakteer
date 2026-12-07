@@ -68,6 +68,11 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 - Label indikator kini rata tengah vertikal: titik, teks label, dan
   tag Valid/Invalid dibungkus flex (`.field-label`) supaya tidak
   miring seperti sebelumnya.
+- Versi plugin di manifest kembali ke 0.2.0 polos. Crest 1.2.2
+  menolak versi "0.2.0-rc.11" saat install ulang ("Invalid version
+  (expected 1.2.3)"): manifest hanya menerima X.Y.Z tiga angka.
+  Versi lengkap rc kini ditampilkan di dalam UI plugin (baris bawah
+  "Trakteer Controls v0.2.0-rc.12"), bukan di manifest.
 - Latest Gift kini menampilkan item terbaru di atas. Respons
   activity-items ternyata urut kronologis (terlama dulu, terbaru
   terakhir), seperti yang dipakai widget Trakteer: plugin mengambil
@@ -107,6 +112,9 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 - Versi plugin yang di-export kini versi lengkap exe (mis.
   0.2.0-rc.11), sehingga versi di daftar plugin Crest bisa
   dibedakan per rc. File di repo tetap memakai versi dasar 0.2.0.
+  (DIBATALKAN di rc.12: Crest 1.2.2 menolak versi rc di manifest;
+  versi lengkap kini ditampilkan di dalam UI plugin, manifest
+  kembali ke 0.2.0 polos.)
 - Data WebView2 GUI kini disimpan di satu folder tetap
   `%APPDATA%\crest-trakteer\webview2` (sama dengan folder config
   CLI). Sebelumnya Wails membuat satu folder per nama exe di
