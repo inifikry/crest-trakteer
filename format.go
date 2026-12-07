@@ -25,6 +25,15 @@ func formatIDR(amount int64) string {
 // formatTipBody membuat teks kartu Crest, contoh:
 // "Budi • 3 Kopi • Rp30.000"
 // Pesan supporter ditambah di baris kedua bila ada, dipotong 120 karakter.
+// formatQuantity menampilkan 1 (bukan 1.0) untuk quantity bulat, dan
+// 0.9 apa adanya untuk quantity desimal seperti di Trakteer.
+func formatQuantity(q float64) string {
+	if q == float64(int64(q)) {
+		return strconv.FormatInt(int64(q), 10)
+	}
+	return strconv.FormatFloat(q, 'f', -1, 64)
+}
+
 func formatTipBody(tip Tip) string {
 	quantity := tip.Quantity
 	if quantity <= 0 {
@@ -38,7 +47,7 @@ func formatTipBody(tip Tip) string {
 	if name == "" {
 		name = "Supporter"
 	}
-	body := fmt.Sprintf("%s • %d %s • Rp%s", name, quantity, unit, formatIDR(tip.Price))
+	body := fmt.Sprintf("%s • %s %s • Rp%s", name, formatQuantity(quantity), unit, formatIDR(tip.Price))
 	if msg := strings.TrimSpace(tip.SupporterMessage); msg != "" {
 		msg = strings.ReplaceAll(msg, "\n", " ")
 		if len([]rune(msg)) > 120 {

@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -24,17 +25,114 @@ const (
 )
 
 // Tip adalah isi payload di bawah "data" dari event notifikasi Trakteer.
+//
+// Bentuk asli di wire (terverifikasi dari debug.log fikry, 7 Des 2026)
+// ternyata berbeda dari contoh di halaman web Trakteer:
+//   - quantity dan price berupa STRING, bukan angka:
+//     quantity "1" atau "0.9", price "Rp 2.000" atau "Rp 1.700".
+//   - tipe notifikasi bisa "new-tip-replay" (tombol Replay di halaman
+//     Trakteer), bukan hanya new-tip-success / new-tip-simulation.
+//   - media bisa berupa objek dengan music_box / livetip, bukan hanya
+//     gif/video/voice, dan harus diabaikan bila tidak dikenal.
+//
+// Karena itu Tip memakai UnmarshalJSON sendiri yang lentur.
 type Tip struct {
 	SupporterName    string `json:"supporter_name"`
 	Unit             string `json:"unit"`
-	Quantity         int    `json:"quantity"`
-	Price            int64  `json:"price"`
+	Quantity         float64
+	Price            int64
 	SupporterMessage string `json:"supporter_message"`
 	SupporterAvatar  string `json:"supporter_avatar"`
 	UnitIcon         string `json:"unit_icon"`
-	Media            *Media `json:"media"`
+	Media            *Media
 	IsTest           bool   `json:"-"`
 	ReceivedAt       string `json:"received_at"`
+	TipID            string `json:"tip_id"`
+}
+
+func (t *Tip) UnmarshalJSON(b []byte) error {
+	var wire struct {
+		SupporterName    string          `json:"supporter_name"`
+		Unit             string          `json:"unit"`
+		Quantity         json.RawMessage `json:"quantity"`
+		Price            json.RawMessage `json:"price"`
+		SupporterMessage string          `json:"supporter_message"`
+		SupporterAvatar  string          `json:"supporter_avatar"`
+		UnitIcon         string          `json:"unit_icon"`
+		Media            json.RawMessage `json:"media"`
+		ReceivedAt       string          `json:"received_at"`
+		TipID            string          `json:"tip_id"`
+	}
+	if err := json.Unmarshal(b, &wire); err != nil {
+		return err
+	}
+	t.SupporterName = wire.SupporterName
+	t.Unit = wire.Unit
+	t.SupporterMessage = wire.SupporterMessage
+	t.SupporterAvatar = wire.SupporterAvatar
+	t.UnitIcon = wire.UnitIcon
+	t.ReceivedAt = wire.ReceivedAt
+	t.TipID = wire.TipID
+	if len(wire.Quantity) > 0 {
+		q, err := parseFlexibleFloat(wire.Quantity)
+		if err != nil {
+			return fmt.Errorf("quantity tidak bisa dibaca: %w", err)
+		}
+		t.Quantity = q
+	}
+	if len(wire.Price) > 0 {
+		p, err := parseFlexiblePrice(wire.Price)
+		if err != nil {
+			return fmt.Errorf("price tidak bisa dibaca: %w", err)
+		}
+		t.Price = p
+	}
+	if len(wire.Media) > 0 && string(wire.Media) != "null" {
+		var media Media
+		if err := json.Unmarshal(wire.Media, &media); err == nil {
+			t.Media = &media
+		}
+		// Media dengan bentuk tak dikenal diabaikan, bukan error.
+	}
+	return nil
+}
+
+// parseFlexibleFloat membaca angka yang bisa berupa JSON number
+// (1, 0.9) atau string ("1", "0.9").
+func parseFlexibleFloat(raw json.RawMessage) (float64, error) {
+	s := strings.TrimSpace(string(raw))
+	if strings.HasPrefix(s, `"`) {
+		var str string
+		if err := json.Unmarshal(raw, &str); err != nil {
+			return 0, err
+		}
+		return strconv.ParseFloat(strings.TrimSpace(str), 64)
+	}
+	return strconv.ParseFloat(s, 64)
+}
+
+// parseFlexiblePrice membaca harga yang bisa berupa JSON number (5000)
+// atau string ("Rp 2.000", "2000", "Rp 1.700"): semua karakter selain
+// digit dibuang, lalu dibaca sebagai rupiah.
+func parseFlexiblePrice(raw json.RawMessage) (int64, error) {
+	s := strings.TrimSpace(string(raw))
+	if strings.HasPrefix(s, `"`) {
+		var str string
+		if err := json.Unmarshal(raw, &str); err != nil {
+			return 0, err
+		}
+		s = str
+	}
+	digits := strings.Map(func(r rune) rune {
+		if r >= '0' && r <= '9' {
+			return r
+		}
+		return -1
+	}, s)
+	if digits == "" {
+		return 0, fmt.Errorf("tidak ada digit di %q", s)
+	}
+	return strconv.ParseInt(digits, 10, 64)
 }
 
 type Media struct {
@@ -164,7 +262,9 @@ func parsePusherMessage(raw []byte) (*Tip, error) {
 			return nil, fmt.Errorf("payload tip bukan JSON: %w (frame: %s)", err, truncateForLog(raw, 1000))
 		}
 		switch notifType {
-		case "new-tip-success", "new-tip-success-approved":
+		case "new-tip-success", "new-tip-success-approved", "new-tip-replay":
+			// Replay adalah tip lama yang diputar ulang dari halaman
+			// Trakteer; tetap tampilkan sebagai tip asli.
 			tip.IsTest = false
 		case "new-tip-simulation":
 			tip.IsTest = true
@@ -309,7 +409,7 @@ func connectAndListen(decodedID string, onTip func(Tip)) error {
 			continue
 		}
 		if tip != nil {
-			debugLogf("TIP TERBACA: supporter=%s unit=%s qty=%d price=%d test=%v", tip.SupporterName, tip.Unit, tip.Quantity, tip.Price, tip.IsTest)
+			debugLogf("TIP TERBACA: supporter=%s unit=%s qty=%s price=%d test=%v", tip.SupporterName, tip.Unit, formatQuantity(tip.Quantity), tip.Price, tip.IsTest)
 			onTip(*tip)
 		}
 	}

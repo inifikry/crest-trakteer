@@ -4,6 +4,26 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.4] - 2026-12-07
+
+### Diperbaiki
+- Parser kini membaca payload asli Trakteer (terverifikasi dari
+  `debug.log`): quantity dan price berupa string (`"1"`, `"0.9"`,
+  `"Rp 2.000"`, `"Rp 1.700"`), bukan angka. Sebelumnya tip replay gagal
+  dibaca dan dilewati.
+- Tipe `new-tip-replay` (tombol Replay di halaman Trakteer) kini
+  ditampilkan sebagai tip asli, bukan dilewati.
+- Media dengan bentuk tak dikenal (misalnya `music_box`) diabaikan,
+  bukan membuat tip gagal dibaca.
+
+### Ditambahkan
+- Flag `--debug-log`: mencatat semua frame Pusher mentah ke `debug.log`
+  di folder config, Channel ID disensor jadi `***`.
+
+### Diubah
+- Ping keepalive dipercepat dari 30 detik ke 15 detik (setengah dari
+  `activity_timeout` 30 yang dikirim server).
+
 ## [0.1.2] - 2026-12-07
 
 ### Diperbaiki

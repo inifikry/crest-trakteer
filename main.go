@@ -22,7 +22,7 @@ import (
 	"time"
 )
 
-const version = "0.1.3"
+const version = "0.1.4"
 
 var verbose bool
 
@@ -112,7 +112,7 @@ func main() {
 		// atau nominal, supaya aman bila cmd terlihat di layar.
 		// Detail itu sudah tampil di kartu Crest-nya sendiri.
 		log.Println("Tip baru diterima, mengirim ke Crest...")
-		logVerbose("tip masuk: %s • %d %s • Rp%s", tip.SupporterName, tip.Quantity, tip.Unit, formatIDR(tip.Price))
+		logVerbose("tip masuk: %s • %s %s • Rp%s", tip.SupporterName, formatQuantity(tip.Quantity), tip.Unit, formatIDR(tip.Price))
 		writeLatestTip(configPath, tip)
 		if burst.handle(tip) {
 			count, total := burst.burstStats()
