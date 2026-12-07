@@ -26,14 +26,16 @@ func TestFormatTipBody(t *testing.T) {
 	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000" {
 		t.Errorf("FormatTipBody = %q", got)
 	}
-	// Pesan dukungan tampil di baris kedua kartu Crest.
+	// Pesan dukungan tampil di baris yang sama dengan ringkasan,
+	// di dalam tanda kutip (popup live Crest tidak menampilkan
+	// baris kedua body).
 	tip.SupporterMessage = "Semangat terus, bang!"
-	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000\nSemangat terus, bang!" {
+	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000: \"Semangat terus, bang!\"" {
 		t.Errorf("FormatTipBody dengan pesan = %q", got)
 	}
 	// Pesan panjang dipotong 120 karakter supaya kartu tetap ringkas.
 	tip.SupporterMessage = strings.Repeat("a", 150)
-	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000\n"+strings.Repeat("a", 120)+"…" {
+	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000: \""+strings.Repeat("a", 120)+"…\"" {
 		t.Errorf("FormatTipBody pesan panjang = %q", got)
 	}
 }
@@ -93,13 +95,13 @@ func TestParseRealReplayPayloads(t *testing.T) {
 			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-001\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"1\",\"supporter_message\":\"[ Replay ] hai\",\"supporter_avatar\":\"https://edge-cdn.trakteer.id/images/mix/default-avatar.png\",\"unit_icon\":\"https://trakteer.id/images/v2/unit.png\",\"price\":\"Rp 2.000\",\"media\":null,\"id\":\"11111111-1111-1111-1111-111111111111\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 1,
 			price:    2000,
-			body:     "inifikry • 1 Bunga lily • Rp2.000\n[ Replay ] hai",
+			body:     "inifikry • 1 Bunga lily • Rp2.000: \"[ Replay ] hai\"",
 		},
 		{
 			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-002\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"0.9\",\"supporter_message\":\"[ Replay ] \",\"supporter_avatar\":\"https://edge-cdn.trakteer.id/images/mix/default-avatar.png\",\"unit_icon\":\"https://trakteer.id/images/v2/unit.png\",\"price\":\"Rp 1.700\",\"media\":{\"on_livetip\":\"true\",\"music_box\":{\"video_id\":\"OjoLYGcbJcI\",\"title\":\"Monitoring\",\"artist\":\"DECO*27\"}},\"id\":\"22222222-2222-2222-2222-222222222222\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 0.9,
 			price:    1700,
-			body:     "inifikry • 0.9 Bunga lily • Rp1.700\n[ Replay ]",
+			body:     "inifikry • 0.9 Bunga lily • Rp1.700: \"[ Replay ]\"",
 		},
 	}
 	for i, f := range frames {

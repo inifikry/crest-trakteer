@@ -23,8 +23,11 @@ func FormatIDR(amount int64) string {
 }
 
 // FormatTipBody membuat teks kartu Crest, contoh:
-// "Budi • 3 Kopi • Rp30.000"
-// Pesan supporter ditambah di baris kedua bila ada, dipotong 120 karakter.
+// "Budi • 3 Kopi • Rp30.000: "Semangat terus, bang!""
+// Pesan supporter ditaruh di baris yang SAMA dengan ringkasan, karena
+// popup live Crest ternyata tidak menampilkan baris kedua body
+// (terbukti di rc.5: kartu terkirim dengan body dua baris, tapi
+// pesannya tidak terlihat). Pesan dipotong 120 karakter.
 // FormatQuantity menampilkan 1 (bukan 1.0) untuk quantity bulat, dan
 // 0.9 apa adanya untuk quantity desimal seperti di Trakteer.
 func FormatQuantity(q float64) string {
@@ -53,7 +56,7 @@ func FormatTipBody(tip Tip) string {
 		if len([]rune(msg)) > 120 {
 			msg = string([]rune(msg)[:120]) + "…"
 		}
-		body += "\n" + msg
+		body += ": \"" + msg + "\""
 	}
 	return body
 }

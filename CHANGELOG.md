@@ -43,6 +43,10 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   tidak tertukar di Downloads.
 - Versi yang ditampilkan GUI dan CLI kini lengkap dengan kode
   kandidat, mis. v0.2.0-rc.4, bukan hanya v0.2.0.
+- Pesan dukungan kini tampil di baris yang sama dengan ringkasan
+  tip (`Budi • 3 Kopi • Rp30.000: "pesannya"`), bukan di baris
+  kedua. Popup live Crest ternyata tidak menampilkan baris kedua
+  body, jadi pesan tidak pernah terlihat meski kartunya terkirim.
 - Kartu notifikasi tes di GUI dan CLI kini memakai format kartu tip
   asli, termasuk contoh pesan dukungan di baris kedua. Pesan
   dukungan pada tip asli memang sudah tampil di baris kedua kartu
