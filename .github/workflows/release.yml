@@ -28,7 +28,10 @@ jobs:
           go-version: "1.25"
       - name: Cek versi cocok dengan tag
         run: |
+          # Tag pre-release seperti v0.2.0-rc.1 memakai versi dasar
+          # yang sama dengan rilis finalnya (0.2.0).
           VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
           grep -q "const version = \"$VERSION\"" main.go || { echo "main.go version tidak cocok dengan tag $GITHUB_REF_NAME"; exit 1; }
       - run: go vet ./...
       - run: go test -race ./...
@@ -74,9 +77,18 @@ jobs:
           cp "$SIGNED_EXE" crest-trakteer.exe
       - name: Susun catatan rilis
         run: |
-          # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v").
+          # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v";
+          # tag pre-release seperti v0.2.0-rc.1 memakai bagian 0.2.0).
           VERSION="${GITHUB_REF_NAME#v}"
+          VERSION="${VERSION%%-*}"
           awk "/^## \[$VERSION\]/{flag=1;next} /^## \[/{flag=0} flag" CHANGELOG.md > RELEASE_NOTES.md
+          # 1b. Tag pre-release diberi penanda di atas catatan rilis.
+          case "$GITHUB_REF_NAME" in
+            *-rc.*)
+              { echo "**Versi uji (pre-release).** Jangan dipakai untuk live sebelum dites."; echo ""; cat RELEASE_NOTES.md; } > RELEASE_NOTES.tmp
+              mv RELEASE_NOTES.tmp RELEASE_NOTES.md
+              ;;
+          esac
           # 2. Changelog otomatis GitHub (daftar commit sejak tag sebelumnya).
           PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
           if [ -n "$PREV_TAG" ]; then
@@ -96,8 +108,47 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Buat rilis GitHub
         run: |
-          gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
-            --title "$GITHUB_REF_NAME" \
-            --notes-file RELEASE_NOTES.md
+          # Tag pre-release (mis. v0.2.0-rc.1) dibuat sebagai
+          # pre-release GitHub, bukan rilis final.
+          case "$GITHUB_REF_NAME" in
+            *-rc.*)
+              gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
+                --title "$GITHUB_REF_NAME" \
+                --notes-file RELEASE_NOTES.md \
+                --prerelease
+              ;;
+            *)
+              gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
+                --title "$GITHUB_REF_NAME" \
+                --notes-file RELEASE_NOTES.md
+              ;;
+          esac
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Exe GUI dibangun di Windows asli (Wails butuh WebView2 dan gcc)
+  # lalu diunggah sebagai aset kedua di rilis yang sama.
+  release-gui:
+    needs: release
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: choco install mingw -y
+      - run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+      - run: go vet ./...
+        working-directory: gui
+      - run: go test ./...
+        working-directory: gui
+      - run: wails build -platform windows/amd64
+        working-directory: gui
+      - name: Unggah exe GUI ke rilis
+        run: gh release upload "$GITHUB_REF_NAME" gui/build/bin/crest-trakteer-gui.exe --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crest-Trakteer</title>
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>Crest-Trakteer <span id="version"></span></h1>
+    <span id="status-badge" class="badge stopped">Berhenti</span>
+  </header>
+
+  <section class="card">
+    <h2>Pengaturan</h2>
+    <label>Channel ID
+      <input id="channel-id" type="password" autocomplete="off" placeholder="Tempel Channel ID dari Trakteer">
+    </label>
+    <p class="hint" id="channel-state"></p>
+    <label>Token Kontrol
+      <input id="control-token" type="password" autocomplete="off" placeholder="Token dari URL halaman Controls (trv2-...)">
+    </label>
+    <p class="hint" id="token-state"></p>
+    <button id="save-btn" class="primary">Simpan</button>
+    <p class="hint" id="save-state"></p>
+  </section>
+
+  <section class="card">
+    <h2>Watcher</h2>
+    <div class="row">
+      <button id="toggle-btn" class="primary">Mulai</button>
+      <button id="test-btn">Kirim Notifikasi Tes</button>
+    </div>
+    <p class="hint" id="watcher-state">Watcher berhenti.</p>
+    <p class="hint">Tip diterima: <span id="tip-count">0</span></p>
+  </section>
+
+  <section class="card">
+    <h2>Kontrol Overlay</h2>
+    <div class="row">
+      <select id="widget-select">
+        <option value="alert">Alert Box</option>
+        <option value="media-share">Media Share</option>
+        <option value="soundboard">Soundboard</option>
+      </select>
+    </div>
+    <div class="row">
+      <button class="ctl" data-action="play">Putar</button>
+      <button class="ctl" data-action="pause">Jeda</button>
+      <button class="ctl" data-action="next">Berikutnya</button>
+      <button class="ctl" data-action="prev">Sebelumnya</button>
+    </div>
+    <p class="hint" id="control-state"></p>
+  </section>
+
+  <section class="card grow">
+    <h2>Log</h2>
+    <div id="log"></div>
+  </section>
+
+  <footer id="config-path"></footer>
+</div>
+<script src="/wails/ipc.js"></script>
+<script src="/wails/runtime.js"></script>
+<script src="./main.js"></script>
+</body>
+</html>

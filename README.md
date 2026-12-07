@@ -42,6 +42,38 @@ Trakteer (WebSocket, Laravel Echo / Pusher)
 Buka halaman **Releases** di repo ini, download `crest-trakteer.exe`
 untuk Windows (amd64). Tidak perlu install, cukup jalankan.
 
+Ada juga versi GUI: `crest-trakteer-gui.exe`, jendela pengaturan
+dengan tombol, tanpa perlu terminal. Lihat bagian
+[Aplikasi GUI](#aplikasi-gui-windows) di bawah.
+
+## Aplikasi GUI (Windows)
+
+`crest-trakteer-gui.exe` adalah aplikasi jendela native (dibangun
+dengan Wails v2), untuk yang lebih nyaman mengatur tanpa terminal.
+Fungsinya sama dengan CLI, dan memakai `config.json` yang sama, jadi
+pengaturan yang disimpan di GUI berlaku juga di CLI, dan sebaliknya.
+
+Cara pakai:
+
+1. Jalankan `crest-trakteer-gui.exe`.
+2. Isi **Channel ID** (dari
+   https://trakteer.id/manage/webhook/websocket) dan **Token
+   Kontrol** (dari URL halaman Controls, bila mau memakai tombol
+   kontrol), lalu tekan **Simpan**. Field selalu mulai kosong:
+   nilai yang sudah tersimpan tidak pernah ditampilkan kembali,
+   dan nilai kosong saat Simpan berarti biarkan yang tersimpan.
+3. Tekan **Mulai**. Status berubah menjadi "Menunggu tip..." dan
+   log menampilkan koneksi serta tip yang masuk.
+4. Tombol **Kirim Notifikasi Tes** mengirim satu kartu tes ke Crest.
+   Tombol **Putar / Jeda / Berikutnya / Sebelumnya** mengontrol
+   widget overlay yang dipilih (Alert Box, Media Share, atau
+   Soundboard).
+
+Catatan: log di GUI sama ramahnya dengan log CLI, nama supporter
+dan nominal tip tidak ditampilkan di sana (hanya penghitung tip).
+Auto-start belum ada di GUI; tetap lewat shortcut di
+`shell:startup` seperti CLI.
+
 ## Cara pakai
 
 1. Di Crest, nyalakan **Settings -> Notices -> Live notices**.
@@ -169,6 +201,39 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.
 
 Rilis resmi dibangun otomatis oleh GitHub Actions tiap ada tag
 `v*` (lihat `.github/workflows/release.yml`).
+
+### Build GUI dari source
+
+GUI tinggal di `gui/` (modul Go terpisah, memakai `internal/core`
+dari modul utama). Butuh Go 1.26, Wails CLI v2, dan compiler
+mingw-w64 untuk target Windows.
+
+```
+cd gui
+go install github.com/wailsapp/wails/v2/cmd/wails@latest
+wails build -platform windows/amd64
+```
+
+Hasilnya di `gui/build/bin/crest-trakteer-gui.exe`. Frontend GUI
+adalah HTML/CSS/JS biasa tanpa build step npm (file di
+`gui/frontend/dist/`), jadi `wails build` tidak menjalankan
+`npm install` atau `npm run build`.
+
+## Staging dan production
+
+Repo ini memakai dua jalur yang sederhana:
+
+- **Staging: branch `staging`.** Semua fitur baru masuk ke sini dulu.
+  Setiap push ke `staging` menjalankan build dan tes yang sama seperti
+  `main`. Versi uji dirilis dengan tag seperti `v0.2.0-rc.1`, dan
+  GitHub menandainya sebagai pre-release.
+- **Production: branch `main` dan rilis final.** Yang masuk `main`
+  hanya yang sudah dites di staging. Rilis final ditandai `v0.2.0`
+  (tanpa `-rc`), dan itulah exe yang dipakai sehari-hari.
+
+Aturan tesnya: jangan pernah mengetes dengan config produksi.
+Pakai config sementara (`--config` ke folder lain) dan token dummy,
+supaya Channel ID dan token asli tidak ketimpa.
 
 ## Penandatanganan (SignPath)
 

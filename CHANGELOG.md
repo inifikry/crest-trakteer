@@ -4,6 +4,33 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.2.0] - 2026-12-07
+
+### Ditambahkan
+- Aplikasi GUI native (Wails v2) `crest-trakteer-gui.exe`: jendela
+  pengaturan dengan field Channel ID dan Token Kontrol (password,
+  nilainya tidak pernah ditampilkan kembali; kosong saat Simpan
+  berarti biarkan yang tersimpan), tombol Mulai/Berhenti watcher,
+  status koneksi, log ramah, tombol Tes Notifikasi, dan tombol
+  kontrol overlay (Putar, Jeda, Berikutnya, Sebelumnya) untuk
+  widget Alert Box, Media Share, dan Soundboard. GUI memakai
+  `config.json` yang sama dengan CLI, jadi pengaturan yang disimpan
+  di satu aplikasi berlaku di keduanya.
+- Refactor: logika inti (config, watcher WebSocket, notify, kontrol,
+  format) pindah ke `internal/core`, dipakai bersama oleh CLI dan
+  GUI. CLI tetap berfungsi sama seperti sebelumnya.
+- CI: exe GUI ikut dibangun di runner Windows (`windows-latest`,
+  Wails v2.17.1) dan diunggah sebagai aset kedua di setiap rilis,
+  termasuk pre-release.
+
+### Diketahui
+- Auto-start belum ada di GUI; tetap lewat shortcut di
+  `shell:startup` seperti CLI.
+- Folder plugin Crest hanya ditulis ulang oleh exe CLI; pengguna
+  yang hanya memakai GUI perlu menjalankan CLI sekali setelah
+  update supaya folder plugin ikut terbarui.
+- GUI butuh WebView2 di Windows (sudah ada di Windows 10/11 modern).
+
 ## [0.1.7] - 2026-12-07
 
 ### Ditambahkan
