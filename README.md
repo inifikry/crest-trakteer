@@ -1,0 +1,111 @@
+# crest-trakteer
+
+Watcher lokal untuk Windows: membaca tip Trakteer yang masuk lewat
+WebSocket, lalu meneruskannya sebagai notifikasi ke
+[Crest](https://github.com/andrealo20/crest) lewat `crest-notify.exe`.
+
+Satu file exe, tanpa server, tanpa install. Channel ID cuma disimpan
+lokal di PC pemakai.
+
+> Proyek ini tidak terafiliasi dengan Trakteer atau Crest.
+
+## Cara kerja
+
+```
+Trakteer (WebSocket, Laravel Echo / Pusher)
+  -> crest-trakteer.exe (di PC streamer)
+  -> crest-notify.exe
+  -> Crest (notch, 6 detik per kartu)
+```
+
+- Koneksi: `wss://socket.trakteer.id`, protokol Pusher 7, channel publik
+  `creator-stream.<id>` untuk tip asli dan
+  `creator-stream-test.<id>` untuk simulasi. Channel ID dari halaman
+  Trakteer di-base64-decode dulu sebelum dipakai sebagai nama channel.
+- Tiap tip dikirim satu kartu: `Nama • 3 Kopi • Rp30.000`, ditambah
+  pesan supporter bila ada.
+- Kalau tip datang beruntun (lebih dari 3 dalam 20 detik), kartu
+  digabung jadi satu kartu agregat yang di-update di tempat
+  (`crest-notify -r trakteer`), supaya tidak menumpuk.
+- Tip terakhir juga ditulis ke `latest-tip.json` di sebelah config,
+  supaya OBS atau tool lain bisa membacanya tanpa server.
+- Kalau koneksi putus, exe mencoba lagi sendiri dengan backoff
+  (2 detik, naik sampai 60 detik).
+
+## Download
+
+Buka halaman **Releases** di repo ini, download `crest-trakteer.exe`
+untuk Windows (amd64). Tidak perlu install, cukup jalankan.
+
+## Cara pakai
+
+1. Di Crest, nyalakan **Settings -> Notices -> Live notices**.
+   Tanpa ini, `crest-notify` tidak akan terkirim. Matikan juga
+   **Windows Do Not Disturb** saat live, karena DnD membuat notice
+   cuma masuk history, tidak pop up.
+2. Buka https://trakteer.id/manage/webhook/websocket, salin
+   **Channel ID** kamu.
+3. Jalankan `crest-trakteer.exe` (double-click). Saat pertama jalan,
+   tempel Channel ID di prompt, lalu Enter. Channel ID tersimpan di
+   `%APPDATA%\crest-trakteer\config.json` di PC kamu saja.
+4. Biarkan exe jalan selama live. Tutup dengan Ctrl+C.
+
+Tes cepat tanpa menunggu tip asli:
+
+```
+crest-trakteer.exe --test-notify
+```
+
+Ini cuma mengirim satu notice tes ke Crest, tanpa connect ke Trakteer.
+
+Untuk tes end-to-end, pakai tombol simulasi / test di halaman
+websocket Trakteer. Exe mendengarkan channel tes juga, jadi simulasi
+itu harus muncul sebagai kartu "Tes Traktiran" di Crest.
+
+## Auto-start (opsional)
+
+Supaya exe jalan sendiri tiap Windows nyala:
+
+1. Tekan `Win+R`, ketik `shell:startup`, Enter.
+2. Buat shortcut ke `crest-trakteer.exe` di folder itu.
+
+## Opsi command line
+
+```
+crest-trakteer.exe --channel <Channel ID>
+crest-trakteer.exe --config <path config.json>
+crest-trakteer.exe --test-notify
+crest-trakteer.exe --verbose
+crest-trakteer.exe --version
+```
+
+## Build dari source
+
+Butuh Go 1.25 atau lebih baru.
+
+```
+go test ./...
+GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.exe .
+```
+
+Rilis resmi dibangun otomatis oleh GitHub Actions tiap ada tag
+`v*` (lihat `.github/workflows/release.yml`).
+
+## Batasan yang perlu diketahui
+
+- `crest-notify` di Crest 1.2.2 (versi Microsoft Store) sudah
+  terverifikasi jalan. Plugin Crest (`crest.notify`, limit 3/menit)
+  sengaja tidak dipakai di sini, karena limit itu yang jadi
+  bottleneck. Jalur `crest-notify` punya batas 200 notice / 10 detik.
+- Kartu notice di notch cuma tampil 6 detik, lalu masuk history
+  di halaman Notices Crest.
+- Pemakaian WebSocket Trakteer dari luar browser ini direplikasi
+  dari script publik Trakteer (`trws.min.js` dan `settings.js`),
+  bukan dari dokumentasi resmi Trakteer. Kalau Trakteer mengubah
+  endpoint atau protokolnya, exe ini perlu di-update.
+- Channel ID bukan token webhook HTTP. Webhook HTTP Trakteer adalah
+  fitur terpisah dan tidak dibutuhkan di sini.
+
+## Lisensi
+
+MIT, lihat `LICENSE`.
