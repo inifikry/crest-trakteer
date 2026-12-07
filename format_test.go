@@ -80,16 +80,16 @@ func TestParseRealReplayPayloads(t *testing.T) {
 		body     string
 	}{
 		{
-			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-001\",\"supporter_name\":\"Budi\",\"unit\":\"Bunga lily\",\"quantity\":\"1\",\"supporter_message\":\"[ Replay ] hai\",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 2.000\",\"media\":null,\"id\":\"11111111-1111-1111-1111-111111111111\",\"type\":\"new-tip-replay\"}"}`,
+			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-001\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"1\",\"supporter_message\":\"[ Replay ] hai\",\"supporter_avatar\":\"https://edge-cdn.trakteer.id/images/mix/default-avatar.png\",\"unit_icon\":\"https://trakteer.id/images/v2/unit.png\",\"price\":\"Rp 2.000\",\"media\":null,\"id\":\"11111111-1111-1111-1111-111111111111\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 1,
 			price:    2000,
-			body:     "Budi • 1 Bunga lily • Rp2.000\n[ Replay ] hai",
+			body:     "inifikry • 1 Bunga lily • Rp2.000\n[ Replay ] hai",
 		},
 		{
-			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-002\",\"supporter_name\":\"Budi\",\"unit\":\"Bunga lily\",\"quantity\":\"0.9\",\"supporter_message\":\"[ Replay ] \",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 1.700\",\"media\":{\"on_livetip\":\"true\",\"music_box\":{\"video_id\":\"OjoLYGcbJcI\",\"title\":\"Monitoring\",\"artist\":\"DECO*27\"}},\"id\":\"22222222-2222-2222-2222-222222222222\",\"type\":\"new-tip-replay\"}"}`,
+			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-002\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"0.9\",\"supporter_message\":\"[ Replay ] \",\"supporter_avatar\":\"https://edge-cdn.trakteer.id/images/mix/default-avatar.png\",\"unit_icon\":\"https://trakteer.id/images/v2/unit.png\",\"price\":\"Rp 1.700\",\"media\":{\"on_livetip\":\"true\",\"music_box\":{\"video_id\":\"OjoLYGcbJcI\",\"title\":\"Monitoring\",\"artist\":\"DECO*27\"}},\"id\":\"22222222-2222-2222-2222-222222222222\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 0.9,
 			price:    1700,
-			body:     "Budi • 0.9 Bunga lily • Rp1.700\n[ Replay ]",
+			body:     "inifikry • 0.9 Bunga lily • Rp1.700\n[ Replay ]",
 		},
 	}
 	for i, f := range frames {
