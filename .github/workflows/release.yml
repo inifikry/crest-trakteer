@@ -13,15 +13,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Ambil semua riwayat dan tag, supaya tag sebelumnya bisa
+          # ditemukan untuk changelog otomatis.
+          fetch-depth: 0
       - uses: actions/setup-go@v5
         with:
           go-version: "1.25"
       - run: go vet ./...
       - run: go test ./...
       - run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.exe .
-      - run: |
+      - name: Susun catatan rilis
+        run: |
+          # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v").
+          VERSION="${GITHUB_REF_NAME#v}"
+          awk "/^## \[$VERSION\]/{flag=1;next} /^## \[/{flag=0} flag" CHANGELOG.md > RELEASE_NOTES.md
+          # 2. Changelog otomatis GitHub (daftar commit sejak tag sebelumnya).
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            echo "" >> RELEASE_NOTES.md
+            gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" -f previous_tag_name="$PREV_TAG" --jq .body >> RELEASE_NOTES.md
+          fi
+          echo "--- Catatan rilis untuk $GITHUB_REF_NAME ---"
+          cat RELEASE_NOTES.md
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Buat rilis GitHub
+        run: |
           gh release create "$GITHUB_REF_NAME" crest-trakteer.exe \
             --title "$GITHUB_REF_NAME" \
-            --notes "Download crest-trakteer.exe, jalankan, tempel Channel ID Trakteer saat pertama jalan. Lihat README untuk cara pakai."
+            --notes-file RELEASE_NOTES.md
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
