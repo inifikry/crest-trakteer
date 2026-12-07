@@ -4,6 +4,30 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.7] - 2026-12-07
+
+### Ditambahkan
+- Plugin Crest "Trakteer Controls": tombol kontrol overlay di dalam
+  notch Crest (tab Alert Box, Media Share, Soundboard; tombol Putar,
+  Jeda, Tahan, Lanjut, Sebelumnya, Berikutnya, Bersihkan, Sensor Teks,
+  Sensor Media, dan Sembunyikan untuk Soundboard). Tombol memanggil
+  endpoint HTTPS Trakteer yang sama seperti `--control`, lewat
+  `crest.fetch` ke `ws.trakteer.id`.
+- Exe menulis folder plugin (`plugin/` di samping `config.json`) dari
+  file yang ter-embed, setiap kali dijalankan, supaya folder yang
+  di-import di Crest tidak ketinggalan versi. Flag `--export-plugin
+  <dir>` menulis folder plugin ke direktori pilihan lalu keluar.
+- Token kontrol di plugin disimpan terpisah di `crest.storage` milik
+  plugin (diisi sekali di dalam halaman plugin); exe tidak bisa
+  membaca config plugin dan sebaliknya.
+
+### Diketahui
+- Plugin hanya hidup saat tool-nya dibuka di notch; saat notch
+  tertutup, plugin berhenti (notifikasi dari exe tetap jalan).
+- Update plugin: install ulang dari folder yang sama lewat Settings
+  -> Plugins -> Folder; file diganti, data plugin (termasuk token)
+  tetap tersimpan.
+
 ## [0.1.6] - 2026-12-07
 
 ### Ditambahkan

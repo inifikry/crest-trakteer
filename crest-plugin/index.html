@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Trakteer Controls</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app">
+    <div id="tabs">
+      <button type="button" class="tab" data-widget="alert">Alert Box</button>
+      <button type="button" class="tab" data-widget="media-share">Media Share</button>
+      <button type="button" class="tab" data-widget="soundboard">Soundboard</button>
+    </div>
+
+    <div id="token-box" hidden>
+      <p class="hint">Tempel token kontrol dari URL halaman Controls Trakteer
+      (<span class="mono">overlay.trakteer.id/control?token=...</span>).
+      Token tersimpan di plugin ini saja, dan hanya dikirim ke
+      <span class="mono">ws.trakteer.id</span>.</p>
+      <div class="row">
+        <input id="token-input" type="password" placeholder="trv2-..." autocomplete="off">
+        <button type="button" id="token-save">Simpan</button>
+      </div>
+    </div>
+
+    <div id="controls" hidden>
+      <div id="buttons"></div>
+      <div class="row foot">
+        <span id="token-state">Token tersimpan.</span>
+        <button type="button" id="token-change" class="linklike">Ganti token</button>
+      </div>
+    </div>
+
+    <p id="status">Memuat...</p>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>

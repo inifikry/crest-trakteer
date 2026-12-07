@@ -106,6 +106,35 @@ Batasan: Music Box belum bisa dikontrol lewat sini, karena Trakteer
 tidak mengekspos endpoint-nya. Begitu juga Seek, Volume, dan Mute
 All. Untuk itu tetap pakai halaman Controls bawaan Trakteer.
 
+## Plugin Crest: tombol kontrol di notch
+
+Selain perintah di atas, exe ini membawa plugin Crest **Trakteer
+Controls**: halaman tombol di dalam notch, dengan tab Alert Box,
+Media Share, dan Soundboard. Tombolnya memanggil endpoint yang sama
+seperti `--control`, lewat `crest.fetch` ke `ws.trakteer.id`.
+
+Pasang sekali:
+
+1. Jalankan exe (versi baru) sekali, supaya folder plugin ditulis di
+   `%APPDATA%\crest-trakteer\plugin\`. Atau pakai
+   `crest-trakteer.exe --export-plugin <folder>` untuk menulisnya ke
+   folder pilihan.
+2. Di Crest: Settings → Plugins → Folder…, pilih folder `plugin`
+   itu, tekan Install.
+3. Buka tool Trakteer Controls dari toolbar notch, tempel token
+   kontrol sekali di halaman plugin. Token tersimpan di penyimpanan
+   plugin (terpisah dari `config.json` exe), dan hanya dikirim ke
+   `ws.trakteer.id`.
+
+Update plugin: jalankan exe versi baru, lalu install ulang dari
+folder yang sama lewat Settings → Plugins → Folder. File diganti,
+data plugin (termasuk token) tetap tersimpan, dan Crest menampilkan
+versi yang diganti.
+
+Catatan: plugin hanya hidup saat tool-nya dibuka. Saat notch
+tertutup, plugin berhenti, tapi notifikasi tip dari exe tetap jalan
+seperti biasa.
+
 ## Auto-start (opsional)
 
 Supaya exe jalan sendiri tiap Windows nyala:

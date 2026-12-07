@@ -5,6 +5,12 @@
 // Semua jalan di lokal. Tidak ada server, tidak ada data yang dikirim
 // ke pihak ketiga selain koneksi WebSocket ke socket.trakteer.id dan
 // pemanggilan crest-notify di PC ini.
+//
+// Exe ini juga membawa plugin Crest "Trakteer Controls" (tombol
+// pause/resume/skip di dalam notch) dan menulis folder pluginnya
+// di samping config.json, siap di-import lewat Settings -> Plugins
+// di Crest. Perintah kontrol satu kali (--control) memakai endpoint
+// HTTPS yang sama dengan yang dipakai plugin.
 package main
 
 import (
@@ -24,21 +30,22 @@ import (
 	"time"
 )
 
-const version = "0.1.6"
+const version = "0.1.7"
 
 var verbose bool
 
 func main() {
 	var (
-		channelFlag    = flag.String("channel", "", "Channel ID Trakteer (base64, dari trakteer.id/manage/webhook/websocket)")
-		configFlag     = flag.String("config", "", "Path config.json (default: %APPDATA%\\crest-trakteer\\config.json)")
-		testNotify     = flag.Bool("test-notify", false, "Kirim satu notice tes lewat crest-notify lalu keluar")
-		controlFlag    = flag.String("control", "", "Kirim satu perintah kontrol overlay lalu keluar (play, pause, hold, resume, prev, next, clear, censor-text, censor-media; soundboard juga: toggle-hide)")
-		widgetFlag     = flag.String("widget", "alert", "Widget untuk --control (alert, media-share, soundboard)")
-		controlKeyFlag = flag.String("control-key", "", "Simpan token kontrol Trakteer ke config lalu keluar (token dari URL halaman Controls, diawali trv2-)")
-		verboseFlag    = flag.Bool("verbose", false, "Log lebih detail")
-		debugFlag      = flag.Bool("debug-log", false, "Tulis semua frame Pusher mentah ke debug.log di folder config (Channel ID disensor)")
-		versionFlag    = flag.Bool("version", false, "Tampilkan versi lalu keluar")
+		channelFlag      = flag.String("channel", "", "Channel ID Trakteer (base64, dari trakteer.id/manage/webhook/websocket)")
+		configFlag       = flag.String("config", "", "Path config.json (default: %APPDATA%\\crest-trakteer\\config.json)")
+		testNotify       = flag.Bool("test-notify", false, "Kirim satu notice tes lewat crest-notify lalu keluar")
+		controlFlag      = flag.String("control", "", "Kirim satu perintah kontrol overlay lalu keluar (play, pause, hold, resume, prev, next, clear, censor-text, censor-media; soundboard juga: toggle-hide)")
+		widgetFlag       = flag.String("widget", "alert", "Widget untuk --control (alert, media-share, soundboard)")
+		controlKeyFlag   = flag.String("control-key", "", "Simpan token kontrol Trakteer ke config lalu keluar (token dari URL halaman Controls, diawali trv2-)")
+		exportPluginFlag = flag.String("export-plugin", "", "Tulis folder plugin Crest ke direktori ini lalu keluar")
+		verboseFlag      = flag.Bool("verbose", false, "Log lebih detail")
+		debugFlag        = flag.Bool("debug-log", false, "Tulis semua frame Pusher mentah ke debug.log di folder config (Channel ID disensor)")
+		versionFlag      = flag.Bool("version", false, "Tampilkan versi lalu keluar")
 	)
 	flag.Parse()
 	verbose = *verboseFlag
@@ -79,6 +86,24 @@ func main() {
 			log.Fatalf("tidak bisa membaca config: %v", err)
 		}
 		cfg = &Config{Source: "Trakteer"}
+	}
+
+	// Folder plugin Crest selalu ditulis ulang dari file yang
+	// ter-embed di exe, supaya folder yang di-import di Crest tidak
+	// ketinggalan versi. Crest menyalin folder ini saat install,
+	// jadi file di sini aman ditimpa.
+	pluginDir := defaultPluginDir(configPath)
+	if err := exportPlugin(pluginDir); err != nil {
+		log.Printf("peringatan: folder plugin gagal ditulis: %v", err)
+	} else if verbose {
+		log.Printf("folder plugin diperbarui: %s", pluginDir)
+	}
+	if *exportPluginFlag != "" {
+		if err := exportPlugin(*exportPluginFlag); err != nil {
+			log.Fatalf("gagal menulis folder plugin: %v", err)
+		}
+		log.Printf("Folder plugin ditulis ke %s. Import lewat Settings -> Plugins -> Folder di Crest.", *exportPluginFlag)
+		return
 	}
 
 	// Mode satu perintah kontrol: kirim ke Trakteer lalu keluar, tanpa

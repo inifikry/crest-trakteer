@@ -1,0 +1,116 @@
+:root {
+  --c-label: #f2f2f2;
+  --c-label-2: #a8a8a8;
+  --c-accent: #4f8cff;
+  --c-fill-1: rgba(255, 255, 255, 0.08);
+  --c-fill-2: rgba(255, 255, 255, 0.14);
+  --c-separator: rgba(255, 255, 255, 0.12);
+  --c-notch: #1c1c1e;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--c-label);
+  font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+}
+
+#app { padding: 12px 14px; }
+
+#tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.tab {
+  flex: 1;
+  padding: 7px 4px;
+  border: 1px solid var(--c-separator);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--c-label-2);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tab.active {
+  background: var(--c-fill-2);
+  color: var(--c-label);
+  border-color: var(--c-accent);
+}
+
+#buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.ctl {
+  padding: 11px 4px;
+  border: 1px solid var(--c-separator);
+  border-radius: 9px;
+  background: var(--c-fill-1);
+  color: var(--c-label);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ctl:active { background: var(--c-fill-2); }
+
+.hint {
+  color: var(--c-label-2);
+  font-size: 12px;
+  line-height: 1.5;
+  margin: 0 0 10px;
+}
+
+.mono { font-family: Consolas, monospace; font-size: 11px; }
+
+.row { display: flex; gap: 8px; align-items: center; }
+
+#token-input {
+  flex: 1;
+  padding: 9px 10px;
+  border: 1px solid var(--c-separator);
+  border-radius: 8px;
+  background: var(--c-fill-1);
+  color: var(--c-label);
+  font-size: 13px;
+  min-width: 0;
+}
+
+#token-save {
+  padding: 9px 16px;
+  border: none;
+  border-radius: 8px;
+  background: var(--c-accent);
+  color: #fff;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.foot { justify-content: space-between; margin-top: 12px; }
+
+#token-state { color: var(--c-label-2); font-size: 12px; }
+
+.linklike {
+  background: none;
+  border: none;
+  color: var(--c-accent);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0;
+}
+
+#status {
+  margin: 12px 0 0;
+  color: var(--c-label-2);
+  font-size: 12px;
+  min-height: 16px;
+}

@@ -1,0 +1,82 @@
+package main
+
+import (
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestPluginManifest(t *testing.T) {
+	m, err := loadPluginManifest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.ID != "trakteer-controls" {
+		t.Errorf("id = %q", m.ID)
+	}
+	if m.Version != version {
+		t.Errorf("versi plugin %q tidak sama dengan versi exe %q", m.Version, version)
+	}
+	if m.Entry != "index.html" {
+		t.Errorf("entry = %q", m.Entry)
+	}
+	found := false
+	for _, h := range m.Permissions.Network {
+		if h == "ws.trakteer.id" {
+			found = true
+		}
+		if strings.Contains(h, "localhost") || strings.Contains(h, "127.") {
+			t.Errorf("host tidak boleh localhost: %q", h)
+		}
+	}
+	if !found {
+		t.Errorf("ws.trakteer.id tidak ada di permissions.network: %v", m.Permissions.Network)
+	}
+	if !m.Permissions.Storage {
+		t.Errorf("storage harus true (untuk token kontrol)")
+	}
+	// Semua file yang dirujuk halaman harus ada di folder embed.
+	for _, name := range []string{"index.html", "app.js", "style.css"} {
+		if _, err := fs.ReadFile(pluginFiles, "crest-plugin/"+name); err != nil {
+			t.Errorf("file plugin hilang: %s", name)
+		}
+	}
+	html, _ := fs.ReadFile(pluginFiles, "crest-plugin/index.html")
+	if !strings.Contains(string(html), "app.js") || !strings.Contains(string(html), "style.css") {
+		t.Errorf("index.html tidak merujuk app.js/style.css")
+	}
+	if strings.Contains(string(html), "onclick") || strings.Contains(string(html), "<script>") {
+		t.Errorf("index.html memakai inline script/handler yang dilarang Crest")
+	}
+}
+
+func TestExportPlugin(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "plugin")
+	if err := exportPlugin(dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"crest-plugin.json", "index.html", "app.js", "style.css"} {
+		got, err := os.ReadFile(filepath.Join(dir, name))
+		if err != nil {
+			t.Fatalf("file hasil export hilang: %s", name)
+		}
+		want, _ := fs.ReadFile(pluginFiles, "crest-plugin/"+name)
+		if string(got) != string(want) {
+			t.Errorf("isi %s tidak sama dengan embed", name)
+		}
+	}
+	// Export kedua harus idempotent dan memperbaiki file yang diubah.
+	if err := os.WriteFile(filepath.Join(dir, "app.js"), []byte("rusak"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := exportPlugin(dir); err != nil {
+		t.Fatal(err)
+	}
+	got, _ := os.ReadFile(filepath.Join(dir, "app.js"))
+	want, _ := fs.ReadFile(pluginFiles, "crest-plugin/app.js")
+	if string(got) != string(want) {
+		t.Errorf("export kedua tidak memperbaiki app.js")
+	}
+}
