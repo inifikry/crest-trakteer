@@ -83,6 +83,13 @@ jobs:
             echo "" >> RELEASE_NOTES.md
             gh api "repos/$GITHUB_REPOSITORY/releases/generate-notes" -f tag_name="$GITHUB_REF_NAME" -f previous_tag_name="$PREV_TAG" --jq .body >> RELEASE_NOTES.md
           fi
+          # 3. Kalau exe rilis ini ditandatangani SignPath, sebutkan di
+          # halaman rilis, karena form aplikasi SignPath mensyaratkan
+          # halaman download menyebut pemakaian SignPath Foundation.
+          if [ -n "$SIGNPATH_API_TOKEN" ]; then
+            echo "" >> RELEASE_NOTES.md
+            echo "Exe Windows pada rilis ini ditandatangani dengan sertifikat code signing dari SignPath Foundation." >> RELEASE_NOTES.md
+          fi
           echo "--- Catatan rilis untuk $GITHUB_REF_NAME ---"
           cat RELEASE_NOTES.md
         env:
