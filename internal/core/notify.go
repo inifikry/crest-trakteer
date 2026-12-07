@@ -51,6 +51,9 @@ func RunCrestNotify(ctx context.Context, args ...string) error {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, path, args...)
+	// Sembunyikan jendela console anak di Windows (di GUI, tanpa
+	// ini jendela cmd berkedip tiap kali crest-notify dipanggil).
+	hideChildWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("crest-notify gagal: %w (output: %s)", err, strings.TrimSpace(string(out)))

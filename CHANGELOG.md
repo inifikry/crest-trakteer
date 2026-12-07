@@ -23,6 +23,10 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   Wails v2.17.1) dan diunggah sebagai aset kedua di setiap rilis,
   termasuk pre-release.
 
+### Diperbaiki
+- Jendela cmd tidak lagi berkedip saat GUI memanggil crest-notify
+  (proses anak disembunyikan di Windows).
+
 ### Diketahui
 - Auto-start belum ada di GUI; tetap lewat shortcut di
   `shell:startup` seperti CLI.
