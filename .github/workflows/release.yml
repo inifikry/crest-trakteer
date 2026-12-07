@@ -7,6 +7,8 @@ on:
 
 permissions:
   contents: write
+  # Dibutuhkan oleh aksi SignPath untuk membaca detail job dan artifact.
+  actions: read
 
 jobs:
   release:
@@ -27,6 +29,45 @@ jobs:
       - run: go vet ./...
       - run: go test -race ./...
       - run: GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.exe .
+      # Penandatanganan Windows via SignPath Foundation (gratis untuk
+      # open source). Langkah ini hanya jalan bila secret/variabel
+      # SignPath sudah diisi di repo Settings; bila belum, rilis tetap
+      # jalan seperti biasa dengan exe yang belum ditandatangani.
+      # Yang harus diisi setelah disetujui SignPath:
+      #   Secret   SIGNPATH_API_TOKEN        (token CI user SignPath)
+      #   Variable SIGNPATH_ORGANIZATION_ID  (GUID organisasi SignPath)
+      #   Variable SIGNPATH_PROJECT_SLUG     (default: crest-trakteer)
+      #   Variable SIGNPATH_SIGNING_POLICY_SLUG (default: release-signing)
+      # Lihat README.md bagian "Penandatanganan (SignPath)" untuk
+      # cara daftarnya.
+      - name: Unggah exe untuk SignPath
+        id: upload-unsigned-artifact
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: crest-trakteer-unsigned
+          path: crest-trakteer.exe
+          if-no-files-found: error
+      - name: Minta tanda tangan SignPath
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG || 'crest-trakteer' }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG || 'release-signing' }}
+          github-artifact-id: ${{ steps.upload-unsigned-artifact.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Pakai exe yang sudah ditandatangani
+        if: ${{ secrets.SIGNPATH_API_TOKEN != '' && vars.SIGNPATH_ORGANIZATION_ID != '' }}
+        run: |
+          SIGNED_EXE=$(find signed -name '*.exe' -print -quit)
+          if [ -z "$SIGNED_EXE" ]; then
+            echo "SignPath tidak mengembalikan file exe"; ls -R signed; exit 1
+          fi
+          echo "Exe yang ditandatangani: $SIGNED_EXE"
+          cp "$SIGNED_EXE" crest-trakteer.exe
       - name: Susun catatan rilis
         run: |
           # 1. Bagian CHANGELOG.md untuk versi ini (judulnya tanpa "v").

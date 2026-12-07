@@ -102,6 +102,38 @@ GOOS=windows GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o crest-trakteer.
 Rilis resmi dibangun otomatis oleh GitHub Actions tiap ada tag
 `v*` (lihat `.github/workflows/release.yml`).
 
+## Penandatanganan (SignPath)
+
+Exe rilis ditandatangani dengan sertifikat code signing dari
+[SignPath Foundation](https://about.signpath.io/product/open-source),
+gratis untuk proyek open source. Penandatanganan jalan di GitHub
+Actions, sesudah build dan sebelum rilis dibuat. Kalau secret dan
+variabel SignPath belum diisi, langkah penandatanganan dilewati dan
+rilis tetap dibuat dengan exe yang belum ditandatangani.
+
+Cara mengaktifkannya (cuma maintainer yang bisa):
+
+1. Daftar di https://about.signpath.io/product/open-source dengan
+   repo ini (public, lisensi MIT). Tunggu persetujuan, biasanya
+   1-2 hari kerja.
+2. Di konsol SignPath setelah disetujui: buat Project
+   `crest-trakteer`, buat Signing Policy `release-signing` yang
+   memakai sertifikat Foundation, aktifkan Trusted Build System
+   GitHub Actions, lalu buat CI User dan salin API token-nya.
+   Catat juga Organization ID (GUID) dari dashboard.
+3. Di repo ini, **Settings -> Secrets and variables -> Actions**:
+   - Secret `SIGNPATH_API_TOKEN`: token CI user dari langkah 2.
+   - Variable `SIGNPATH_ORGANIZATION_ID`: Organization ID.
+   - Variable `SIGNPATH_PROJECT_SLUG`: `crest-trakteer`
+     (ini default di workflow, boleh tidak diisi).
+   - Variable `SIGNPATH_SIGNING_POLICY_SLUG`: `release-signing`
+     (ini default di workflow, boleh tidak diisi).
+4. Rilis berikutnya (tag `v*` baru) akan otomatis ditandatangani.
+   Sertifikatnya OV dari SignPath, jadi peringatan SmartScreen
+   "Unknown publisher" hilang, tapi SmartScreen tetap bisa memberi
+   peringatan di awal sampai reputasi publisher terbentuk dari
+   jumlah download.
+
 ## Batasan yang perlu diketahui
 
 - `crest-notify` di Crest 1.2.2 (versi Microsoft Store) sudah
