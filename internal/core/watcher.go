@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/rand"
 	"path/filepath"
+	"strings"
 	"sync"
 	"time"
 
@@ -32,6 +33,9 @@ type EventHandler func(Event)
 // Watcher menjalankan loop koneksi Pusher dengan reconnect dan
 // backoff, dan mengirim setiap tip ke Crest. Satu Watcher dipakai
 // untuk satu sesi jalan (CLI) atau satu sesi GUI (Mulai/Berhenti).
+// Di samping Pusher, watcher juga membuka WebSocket overlay Trakteer
+// (lihat overlay_ws.go) untuk notifikasi replay dari halaman
+// Controls, bila token kontrol tersedia.
 type Watcher struct {
 	decodedID  string
 	source     string
@@ -39,6 +43,21 @@ type Watcher struct {
 	handler    EventHandler
 	burst      *burstTracker
 	seen       *seenTips
+
+	// controlToken adalah token dari URL halaman Controls (trv2-),
+	// dipakai koneksi WebSocket overlay. Diatur lewat
+	// SetControlToken sebelum Start; kosong berarti jalur overlay
+	// tidak aktif dan watcher jalan dengan Pusher saja.
+	overlayToken string
+	// queued mengingat id item yang masuk antrean lewat WebSocket
+	// overlay di sesi ini (untuk membedakan play asli dari replay).
+	queuedMu sync.Mutex
+	queued   map[int64]time.Time
+	// recentReplays mengingat replay yang sudah diberitahu (sidik
+	// jari isi tip), supaya jalur Pusher dan WebSocket overlay tidak
+	// memberitahu tip yang sama dua kali.
+	replayMu      sync.Mutex
+	recentReplays map[string]time.Time
 
 	mu      sync.Mutex
 	cancel  context.CancelFunc
@@ -51,14 +70,31 @@ type Watcher struct {
 // Handler boleh nil bila pemanggil tidak butuh event.
 func NewWatcher(decodedID, source, configPath string, handler EventHandler) *Watcher {
 	return &Watcher{
-		decodedID:  decodedID,
-		source:     source,
-		configPath: configPath,
-		handler:    handler,
-		burst:      newBurstTracker(20 * time.Second),
-		seen:       newSeenTips(10 * time.Minute),
-		status:     "stopped",
+		decodedID:     decodedID,
+		source:        source,
+		configPath:    configPath,
+		handler:       handler,
+		burst:         newBurstTracker(20 * time.Second),
+		seen:          newSeenTips(10 * time.Minute),
+		queued:        make(map[int64]time.Time),
+		recentReplays: make(map[string]time.Time),
+		status:        "stopped",
 	}
+}
+
+// SetControlToken mengatur token kontrol untuk koneksi WebSocket
+// overlay. Panggil sebelum Start; mengubah token saat watcher jalan
+// butuh Berhenti lalu Mulai lagi.
+func (w *Watcher) SetControlToken(token string) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.overlayToken = strings.TrimSpace(token)
+}
+
+func (w *Watcher) controlToken() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.overlayToken
 }
 
 func (w *Watcher) emit(ev Event) {
@@ -137,6 +173,14 @@ func (w *Watcher) run(ctx context.Context) {
 		close(w.done)
 	}()
 	w.emitStatus("connecting")
+	// WebSocket overlay kedua (notifikasi replay dari halaman
+	// Controls) jalan di samping Pusher, dengan reconnect sendiri.
+	// Tanpa token kontrol, watcher tetap jalan dengan Pusher saja.
+	if token := w.controlToken(); token != "" {
+		go w.runOverlayWS(ctx)
+	} else {
+		w.emitLog("verbose", "token kontrol kosong, notifikasi replay dari Controls tidak aktif")
+	}
 	backoff := 2 * time.Second
 	consecutiveShortFailures := 0
 	for {
@@ -317,6 +361,17 @@ func (w *Watcher) handleTip(tip Tip) {
 		w.emitLog("verbose", fmt.Sprintf("tip duplikat dilewati: %s", tip.TipID))
 		return
 	}
+	// Cegah dobel lintas jalur untuk replay: bila WebSocket overlay
+	// sudah memberitahu replay ini dalam 60 detik terakhir, jalur
+	// Pusher diam. Tip baru tidak masuk sini (bukan replay).
+	fp := ""
+	if tip.IsReplay {
+		fp = replayFingerprint(tip)
+		if w.replayNotifiedRecently(fp) {
+			w.emitLog("verbose", "replay sudah diberitahu lewat WebSocket overlay, dilewati")
+			return
+		}
+	}
 	// Log default sengaja tidak menampilkan nama supporter, unit,
 	// atau nominal, supaya aman bila cmd terlihat di layar.
 	// Detail itu sudah tampil di kartu Crest-nya sendiri.
@@ -329,6 +384,8 @@ func (w *Watcher) handleTip(tip Tip) {
 		if err := NotifyBurst(context.Background(), w.source, count, total); err != nil {
 			w.emitLog("info", "Gagal mengirim ke Crest, cek Live notices di Crest.")
 			w.emitLog("verbose", fmt.Sprintf("gagal kirim notice agregat: %v", err))
+		} else if tip.IsReplay {
+			w.recordReplay(fp)
 		}
 		UpdatePart(context.Background(), count, total)
 		return
@@ -337,6 +394,9 @@ func (w *Watcher) handleTip(tip Tip) {
 		w.emitLog("info", "Gagal mengirim ke Crest, cek Live notices di Crest.")
 		w.emitLog("verbose", fmt.Sprintf("gagal kirim notice: %v", err))
 		return
+	}
+	if tip.IsReplay {
+		w.recordReplay(fp)
 	}
 	UpdatePart(context.Background(), 1, tip.Price)
 }

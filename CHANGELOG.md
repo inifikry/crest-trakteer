@@ -4,6 +4,53 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.2.1] - 2026-12-07
+
+### Ditambahkan
+- Watcher kini juga membuka WebSocket overlay Trakteer
+  (`wss://ws.trakteer.id/ws?token=...&widget=alert-control`) di
+  samping Pusher, supaya tombol Replay di halaman Controls memicu
+  notifikasi Crest juga. Replay dikenali dari pesan `queue:play`
+  (prefix `alert-queue:` maupun `media-share-queue:`) untuk item
+  yang `queued_at`-nya sudah lebih dari 10 menit dan tanpa pesan
+  `queued` untuk item itu dalam 10 menit terakhir; item WS tidak
+  membawa `is_replay`, jadi flag itu tidak dipakai. Kartu replay
+  memakai format tip yang sama dengan judul "Replay traktiran",
+  tanpa agregat burst. Dedup lintas jalur 60 detik mencegah kartu
+  ganda bila replay yang sama datang lewat Pusher
+  (`new-tip-replay`) dan WebSocket overlay; dedup tip_id 10 menit
+  dikecualikan untuk replay. Token diambil dari config yang sudah
+  ada (sama seperti perintah `--control`); tanpa token, watcher
+  tetap jalan dengan Pusher saja.
+- Tombol Replay di tab Latest Gift plugin, hanya pada item tip
+  (`type: support`, `templateKey` donation/supportNominal, id
+  `alert-queue-<id antrean>`). Saat diklik, plugin mencari
+  `widget_type` item lewat daftar `played` di `GET alert-queue`
+  (Alert Box vs Media Share), lalu memanggil `POST
+  /api/overlay/alert-queue/items/{id}/action` dengan body
+  `{stream_key, widget_type, action: "replay"}` lewat `crest.fetch`,
+  dan menampilkan status ("Replay terkirim." / "Replay gagal ...").
+  Item non-tip tidak mendapat tombol.
+- Tab Music Box di plugin Trakteer Controls, dengan tombol Putar,
+  Jeda, Tahan, Lanjut, Sebelumnya, Berikutnya, dan Bersihkan yang
+  memanggil `GET /api/overlay/musicbox-queue/control/{action}?token=...`,
+  pola yang sama seperti tab Alert Box dan Media Share. Endpoint
+  Music Box kini diketahui dan terverifikasi merespons (sebelumnya
+  tidak ada di modal Stream Deck Trakteer).
+
+### Diperbaiki
+- Tab Latest Gift kini benar-benar mengikuti settingan widget
+  Activity Trakteer. Respons `GET widget-settings` menaruh semua
+  flag di bawah `standalone`, tapi plugin membacanya dari level
+  atas, sehingga semua settingan diam-diam tidak diterapkan dan
+  baris status tetap bilang "Settingan widget dipakai.". Akibatnya
+  item leaderboard tetap muncul padahal template
+  `leaderboardRank` sudah dimatikan di dashboard. Sekarang plugin
+  mengurai `body.standalone` dulu (fallback `settings`/`data`/body),
+  sehingga item leaderboard dan durasi yang templatenya mati
+  tersembunyi, jumlah item mengikuti `visibleItemCount`, dan jam
+  mengikuti format 12/24 jam dari settingan.
+
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan

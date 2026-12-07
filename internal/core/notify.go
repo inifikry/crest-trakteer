@@ -80,6 +80,16 @@ func NotifyTip(ctx context.Context, source string, tip Tip) error {
 	return RunCrestNotify(ctx, title, "-b", body, "-s", source)
 }
 
+// NotifyReplay mengirim satu kartu notice untuk satu replay dari
+// halaman Controls (jalur WebSocket overlay). Judulnya menandai
+// replay dengan jelas; bodinya memakai format tip yang sama.
+// Replay tidak digabung ke burst dan tidak memperbarui part,
+// supaya tiap replay tampil sebagai kartunya sendiri.
+func NotifyReplay(ctx context.Context, source string, tip Tip) error {
+	body := FormatTipBody(tip)
+	return RunCrestNotify(ctx, "Replay traktiran", "-b", body, "-s", source)
+}
+
 // NotifyBurst mengirim satu kartu agregat yang menimpa kartu sebelumnya
 // (pakai -r trakteer), supaya burst tip tidak menumpuk jadi banyak kartu.
 func NotifyBurst(ctx context.Context, source string, count int, total int64) error {

@@ -16,6 +16,11 @@ const ACTIONS = {
     ["play", "Putar"], ["pause", "Jeda"], ["hold", "Tahan"],
     ["resume", "Lanjut"], ["prev", "Sebelumnya"], ["next", "Berikutnya"],
     ["clear", "Bersihkan"], ["censor-text", "Sensor Teks"], ["censor-media", "Sensor Media"]
+  ],
+  "music-box": [
+    ["play", "Putar"], ["pause", "Jeda"], ["hold", "Tahan"],
+    ["resume", "Lanjut"], ["prev", "Sebelumnya"], ["next", "Berikutnya"],
+    ["clear", "Bersihkan"]
   ]
 };
 
@@ -77,6 +82,9 @@ const $ = (id) => document.getElementById(id);
 function buildURL(w, action) {
   const q = new URLSearchParams();
   q.set("token", token);
+  if (w === "music-box") {
+    return BASE + "/musicbox-queue/control/" + action + "?" + q.toString();
+  }
   let path = "/alert-queue/control/" + action;
   if (w === "media-share") q.set("widget_type", "media-share");
   return BASE + path + "?" + q.toString();
@@ -196,8 +204,9 @@ function feedMessage(it) {
 // Endpoint widget-settings mengembalikan settingan yang sama dengan
 // yang diatur pemilik di dashboard (saklar tampil per tipe, template
 // tiap tipe, format unit/nominal, jumlah item, tampil pesan/jam,
-// format jam, urutan). Bentuk respons tidak didokumentasikan, jadi
-// terima objek langsung atau terbungkus settings/data.
+// format jam, urutan). Semua flag itu bersarang di bawah `standalone`
+// (plus `global` kecil); bentuk lama (langsung atau terbungkus
+// settings/data) tetap diterima sebagai fallback.
 
 // Peta tipe feed ke saklar tampil di settingan widget.
 const TYPE_SHOW_FLAG = {
@@ -210,7 +219,7 @@ const TYPE_SHOW_FLAG = {
 
 function widgetSettings(body) {
   if (!body || typeof body !== "object") return null;
-  const s = body.settings || body.data || body;
+  const s = body.standalone || body.settings || body.data || body;
   const inner = (s && s.settings) || s;
   return (inner && typeof inner === "object") ? inner : null;
 }
@@ -258,6 +267,79 @@ function giftVisible(it) {
   return true;
 }
 
+// --- Replay dari Latest Gift ---
+// Hanya item tip yang bisa di-replay: id-nya membawa id antrean
+// (alert-queue-<id>), sedangkan item lain ber-id activity-item-<n>
+// dan tidak punya item antrean. Widget asal (Alert atau Media Share)
+// tidak tertulis di item feed (item media-share pun ber-id
+// alert-queue-<id>), jadi dicari malas saat tombol diklik lewat
+// daftar played tiap antrean.
+
+function isReplayable(it) {
+  return it && it.type === "support" &&
+    (it.templateKey === "donation" || it.templateKey === "supportNominal") &&
+    typeof it.id === "string" && it.id.indexOf("alert-queue-") === 0;
+}
+
+function queueItemId(it) {
+  return String(it.id).slice("alert-queue-".length);
+}
+
+async function findQueueWidget(queueId) {
+  for (const wt of ["alert-box", "media-share"]) {
+    try {
+      const q = new URLSearchParams({ stream_key: token, widget_type: wt });
+      const r = await crest.fetch(BASE + "/alert-queue?" + q.toString(), { method: "GET" });
+      if (r.status < 200 || r.status >= 300) continue;
+      let body = null;
+      try { body = JSON.parse(r.body); } catch (e) { body = null; }
+      if (!body || typeof body !== "object") continue;
+      const lists = [body.played, body.queue, body.lobby, body.completed].filter(Array.isArray);
+      for (const list of lists) {
+        for (const item of list) {
+          if (item && String(item.id) === queueId) return wt === "alert-box" ? "alert-queue" : "media-share-queue";
+        }
+      }
+    } catch (e) { /* lanjut ke widget berikutnya */ }
+  }
+  return null;
+}
+
+async function replayGift(it, btn) {
+  if (!token) {
+    setStatus("Isi token kontrol dulu.");
+    return;
+  }
+  const queueId = queueItemId(it);
+  btn.disabled = true;
+  setStatus("Mencari antrean item...");
+  try {
+    let wt = await findQueueWidget(queueId);
+    if (!wt) wt = "alert-queue"; // Fallback: kebanyakan tip dari Alert Box.
+    setStatus("Mengirim Replay...");
+    const r = await crest.fetch(BASE + "/alert-queue/items/" + encodeURIComponent(queueId) + "/action", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ stream_key: token, widget_type: wt, action: "replay" })
+    });
+    let msg = "";
+    try {
+      const parsed = JSON.parse(r.body);
+      if (parsed && parsed.message) msg = parsed.message;
+      else if (parsed && parsed.error) msg = "ditolak: " + parsed.error;
+    } catch (e) { /* body bukan JSON, abaikan */ }
+    if (r.status >= 200 && r.status < 300) {
+      setStatus("Replay terkirim." + (msg ? " " + msg : ""));
+    } else {
+      setStatus("Replay gagal (HTTP " + r.status + ")." + (msg ? " " + msg : ""));
+    }
+  } catch (e) {
+    setStatus("Replay gagal: " + (e && e.message ? e.message : "tidak diketahui"));
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 function renderGifts(items, max) {
   const list = $("gift-list");
   list.innerHTML = "";
@@ -287,6 +369,14 @@ function renderGifts(items, max) {
       m.className = "g-msg";
       m.textContent = '"' + msg + '"';
       box.appendChild(m);
+    }
+    if (isReplayable(it)) {
+      const rb = document.createElement("button");
+      rb.type = "button";
+      rb.className = "linklike gift-replay";
+      rb.textContent = "Replay";
+      rb.addEventListener("click", () => replayGift(it, rb));
+      box.appendChild(rb);
     }
     list.appendChild(box);
   }

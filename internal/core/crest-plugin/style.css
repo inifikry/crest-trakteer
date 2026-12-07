@@ -150,3 +150,6 @@ html, body {
 .g-sum { color: var(--c-label-2); font-size: 12px; margin-top: 2px; }
 
 .g-msg { font-size: 13px; margin-top: 4px; line-height: 1.4; }
+
+.gift-replay { margin-top: 4px; }
+.gift-replay:disabled { opacity: 0.5; cursor: default; }

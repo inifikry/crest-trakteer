@@ -12,12 +12,12 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-const version = "0.2.0"
+const version = "0.2.1"
 
 // preRelease diisi saat kandidat uji, mis. "rc.4", supaya GUI
-// menampilkan versi lengkap (v0.2.0-rc.4). Kosongkan ("") untuk
+// menampilkan versi lengkap (v0.2.1-rc.1). Kosongkan ("") untuk
 // rilis final. const version di atas tetap versi dasar.
-const preRelease = ""
+const preRelease = "rc.1"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -234,6 +234,7 @@ func (a *App) StartWatcher() error {
 	}
 	handler := func(ev core.Event) { a.handleEvent(ev) }
 	w := core.NewWatcher(decoded, a.cfg.Source, a.configPath, handler)
+	w.SetControlToken(a.cfg.ControlToken)
 	a.watcher = w
 	a.mu.Unlock()
 	w.Start()

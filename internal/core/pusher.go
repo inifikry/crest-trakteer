@@ -44,9 +44,14 @@ type Tip struct {
 	SupporterAvatar  string `json:"supporter_avatar"`
 	UnitIcon         string `json:"unit_icon"`
 	Media            *Media
-	IsTest           bool   `json:"-"`
-	ReceivedAt       string `json:"received_at"`
-	TipID            string `json:"tip_id"`
+	IsTest           bool `json:"-"`
+	// IsReplay menandai tip ini berasal dari tombol Replay
+	// (tipe notifikasi Pusher new-tip-replay, atau pesan play
+	// WebSocket overlay yang dikenali sebagai replay). Dipakai
+	// dedup lintas jalur supaya replay tidak diberitahu dua kali.
+	IsReplay   bool   `json:"-"`
+	ReceivedAt string `json:"received_at"`
+	TipID      string `json:"tip_id"`
 }
 
 func (t *Tip) UnmarshalJSON(b []byte) error {
@@ -260,6 +265,7 @@ func parsePusherMessage(raw []byte) (*Tip, error) {
 		if err != nil {
 			return nil, fmt.Errorf("payload tip bukan JSON: %w (frame: %s)", err, truncateForLog(raw, 1000))
 		}
+		tip.IsReplay = notifType == "new-tip-replay"
 		switch notifType {
 		case "new-tip-success", "new-tip-success-approved", "new-tip-replay":
 			// Replay adalah tip lama yang diputar ulang dari halaman

@@ -17,11 +17,11 @@ func TestPluginManifest(t *testing.T) {
 	if m.ID != "trakteer-controls" {
 		t.Errorf("id = %q", m.ID)
 	}
-	// Versi manifest harus sama dengan versi dasar exe (0.2.0).
+	// Versi manifest harus sama dengan versi dasar exe (0.2.1).
 	// Versi lengkap rc hanya ditampilkan di dalam UI plugin, bukan
 	// di manifest, karena Crest hanya menerima versi X.Y.Z polos.
-	if m.Version != "0.2.0" {
-		t.Errorf("versi plugin %q, want 0.2.0 (versi dasar exe)", m.Version)
+	if m.Version != "0.2.1" {
+		t.Errorf("versi plugin %q, want 0.2.1 (versi dasar exe)", m.Version)
 	}
 	if m.Entry != "index.html" {
 		t.Errorf("entry = %q", m.Entry)
@@ -63,6 +63,9 @@ func TestPluginManifest(t *testing.T) {
 	if !strings.Contains(string(html), "gift-updated") {
 		t.Errorf("index.html tidak punya penanda jam terakhir diperbarui")
 	}
+	if !strings.Contains(string(html), `data-widget="music-box"`) {
+		t.Errorf("index.html tidak punya tab Music Box")
+	}
 	// Baris versi di dalam UI plugin ("Trakteer Controls vX.Y.Z")
 	// harus ada dan dikenali CheckPluginUIVersion. Penjaga bahwa
 	// versi itu sama dengan versi lengkap exe ada di tes CLI dan
@@ -99,6 +102,21 @@ func TestPluginManifest(t *testing.T) {
 	}
 	if !strings.Contains(string(js), "showSupport") || !strings.Contains(string(js), "displayFormat") || !strings.Contains(string(js), "visibleItemCount") {
 		t.Errorf("app.js tidak menerapkan saklar tampil/format/jumlah dari settingan widget")
+	}
+	// Settingan widget bersarang di bawah `standalone` di respons
+	// widget-settings; tanpa membacanya, semua flag bernilai
+	// undefined dan tidak ada settingan yang diterapkan.
+	if !strings.Contains(string(js), "standalone") {
+		t.Errorf("app.js tidak membaca settingan widget dari standalone")
+	}
+	// Tab Music Box memakai endpoint kontrol musicbox-queue.
+	if !strings.Contains(string(js), "musicbox-queue/control") {
+		t.Errorf("app.js tidak memanggil kontrol Music Box")
+	}
+	// Tombol Replay di Latest Gift: hanya item tip (id alert-queue),
+	// POST ke endpoint action item.
+	if !strings.Contains(string(js), "alert-queue/items") || !strings.Contains(string(js), "isReplayable") {
+		t.Errorf("app.js tidak punya tombol Replay di Latest Gift")
 	}
 }
 

@@ -136,27 +136,30 @@ dan bila bocor, segera Renew Control Key di dashboard Trakteer
 (token lama langsung tidak valid). Token tidak pernah ditulis ke log
 exe ini.
 
-Batasan: Music Box belum bisa dikontrol lewat sini, karena Trakteer
-tidak mengekspos endpoint-nya. Begitu juga Seek, Volume, dan Mute
-All. Untuk itu tetap pakai halaman Controls bawaan Trakteer.
+Music Box bisa dikontrol lewat tab Music Box di plugin Crest
+(endpoint kontrolnya kini diketahui, lihat bagian Plugin di
+bawah). Lewat `--control` di CLI belum bisa; begitu juga Seek,
+Volume, dan Mute All. Untuk itu tetap pakai halaman Controls
+bawaan Trakteer.
 
 ## Plugin Crest: tombol kontrol di notch
 
 Selain perintah di atas, exe ini membawa plugin Crest **Trakteer
 Controls**: halaman tombol di dalam notch, dengan tab Alert Box,
-Media Share, dan Latest Gift. Tombol kontrol memanggil endpoint
+Media Share, Music Box, dan Latest Gift. Tombol kontrol memanggil endpoint
 yang sama seperti `--control`, lewat `crest.fetch` ke
 `ws.trakteer.id`. Tab Latest Gift menampilkan riwayat hadiah
 terbaru (tip, Music Box, Mediashare, dan tipe lain) dari endpoint
 `activity-items` Stream Overlay 2.0, memakai token kontrol yang
 sama sebagai `stream_key`, diperbarui tiap 15 detik selagi tab
-terbuka. Isi tab mengikuti settingan widget Activity yang diatur
+terbuka. Item tip di Latest Gift punya tombol Replay yang memutar
+ulang tip itu lewat endpoint action antrean. Isi tab mengikuti settingan widget Activity yang diatur
 di dashboard Trakteer (endpoint `widget-settings`): tipe yang
 tampil, teks template, format unit/nominal, jumlah item, tampil
 pesan/jam, dan urutan (item terbaru di atas, kecuali settingan
 newestPlacement-nya "bottom"). Kalau settingan gagal ditarik, daftar
 tampil seperti biasa dan baris status memberitahunya. Versi plugin
-di manifest tetap 0.2.0 (Crest hanya menerima versi X.Y.Z polos);
+di manifest tetap 0.2.1 (Crest hanya menerima versi X.Y.Z polos);
 versi lengkap ditampilkan di dalam UI plugin, di baris bawah.
 Folder plugin ditulis ulang oleh GUI maupun CLI saat dijalankan,
 jadi update tidak lagi mengharuskan membuka CLI. Tab Soundboard tidak ada lagi di plugin; kontrol

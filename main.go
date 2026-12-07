@@ -31,13 +31,13 @@ import (
 	"github.com/inifikry/crest-trakteer/internal/core"
 )
 
-const version = "0.2.0"
+const version = "0.2.1"
 
 // preRelease diisi saat kandidat uji, mis. "rc.4", supaya --version
-// dan GUI menampilkan versi lengkap (0.2.0-rc.4). Kosongkan ("")
+// dan GUI menampilkan versi lengkap (0.2.1-rc.1). Kosongkan ("")
 // untuk rilis final. const version di atas tetap versi dasar, karena
 // pengecekan CI membandingkannya dengan tag tanpa suffix -rc.
-const preRelease = ""
+const preRelease = "rc.1"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -207,6 +207,7 @@ func main() {
 		log.Println(ev.Message)
 	}
 	watcher := core.NewWatcher(decodedID, cfg.Source, configPath, handler)
+	watcher.SetControlToken(cfg.ControlToken)
 
 	log.Printf("crest-trakteer %s jalan. (Ctrl+C untuk berhenti)", fullVersion())
 	watcher.Start()
