@@ -114,3 +114,35 @@ html, body {
   font-size: 12px;
   min-height: 16px;
 }
+
+#gift-list {
+  max-height: 185px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.gifts-head { justify-content: space-between; margin-bottom: 8px; }
+.gifts-head .hint { margin: 0; }
+
+.gift {
+  padding: 8px 10px;
+  border: 1px solid var(--c-separator);
+  border-radius: 9px;
+  background: var(--c-fill-1);
+}
+
+.g-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.g-time { color: var(--c-label-2); font-size: 12px; white-space: nowrap; }
+
+.g-sum { color: var(--c-label-2); font-size: 12px; margin-top: 2px; }
+
+.g-msg { font-size: 13px; margin-top: 4px; line-height: 1.4; }

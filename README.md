@@ -144,8 +144,15 @@ All. Untuk itu tetap pakai halaman Controls bawaan Trakteer.
 
 Selain perintah di atas, exe ini membawa plugin Crest **Trakteer
 Controls**: halaman tombol di dalam notch, dengan tab Alert Box,
-Media Share, dan Soundboard. Tombolnya memanggil endpoint yang sama
-seperti `--control`, lewat `crest.fetch` ke `ws.trakteer.id`.
+Media Share, dan Latest Gift. Tombol kontrol memanggil endpoint
+yang sama seperti `--control`, lewat `crest.fetch` ke
+`ws.trakteer.id`. Tab Latest Gift menampilkan riwayat hadiah
+terbaru (tip, Music Box, Mediashare, dan tipe lain) dari endpoint
+`activity-items` Stream Overlay 2.0, memakai token kontrol yang
+sama sebagai `stream_key`, diperbarui tiap 15 detik selagi tab
+terbuka. Tab Soundboard tidak ada lagi di plugin; kontrol
+Soundboard tetap bisa dipakai lewat `--control --widget
+soundboard`.
 
 Pasang sekali:
 

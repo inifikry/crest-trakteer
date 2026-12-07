@@ -10,7 +10,7 @@
     <div id="tabs">
       <button type="button" class="tab" data-widget="alert">Alert Box</button>
       <button type="button" class="tab" data-widget="media-share">Media Share</button>
-      <button type="button" class="tab" data-widget="soundboard">Soundboard</button>
+      <button type="button" class="tab" data-widget="gifts">Latest Gift</button>
     </div>
 
     <div id="token-box" hidden>
@@ -26,6 +26,13 @@
 
     <div id="controls" hidden>
       <div id="buttons"></div>
+      <div id="gifts" hidden>
+        <div class="row gifts-head">
+          <span class="hint">Hadiah terbaru dari Trakteer.</span>
+          <button type="button" id="gift-refresh" class="linklike">Muat ulang</button>
+        </div>
+        <div id="gift-list"></div>
+      </div>
       <div class="row foot">
         <span id="token-state">Token tersimpan.</span>
         <button type="button" id="token-change" class="linklike">Ganti token</button>

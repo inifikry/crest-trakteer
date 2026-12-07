@@ -50,6 +50,16 @@ func TestPluginManifest(t *testing.T) {
 	if strings.Contains(string(html), "onclick") || strings.Contains(string(html), "<script>") {
 		t.Errorf("index.html memakai inline script/handler yang dilarang Crest")
 	}
+	if !strings.Contains(string(html), "Latest Gift") || !strings.Contains(string(html), "gift-list") {
+		t.Errorf("index.html tidak punya tab Latest Gift")
+	}
+	js, _ := fs.ReadFile(pluginFiles, "crest-plugin/app.js")
+	if !strings.Contains(string(js), "activity-items") || !strings.Contains(string(js), "stream_key") {
+		t.Errorf("app.js tidak memuat riwayat dari activity-items")
+	}
+	if strings.Contains(string(js), "soundboard") {
+		t.Errorf("app.js masih berisi soundboard yang sudah diganti tab Latest Gift")
+	}
 }
 
 func TestExportPlugin(t *testing.T) {

@@ -7,16 +7,23 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
+- Tab Latest Gift di plugin Trakteer Controls (menggantikan tab
+  Soundboard): menampilkan riwayat hadiah terbaru dari Trakteer
+  (tip, Music Box, Mediashare, dan tipe lain) lewat endpoint
+  `activity-items` Stream Overlay 2.0, memakai token kontrol yang
+  sama, diperbarui tiap 15 detik selagi tab terbuka.
 - Saklar Mode debug di GUI (kartu Watcher): menyalakan pencatatan
   `debug.log` tanpa restart, dan pilihannya tersimpan di config
   sehingga berlaku juga untuk CLI. `debug.log` kini mencatat hasil
   tiap pemanggilan `crest-notify` (terkirim atau gagal beserta
   pesannya), supaya kegagalan pengiriman seperti exit 3 bisa
   dilacak tanpa menebak.
+- Indikator status field di samping label Channel ID dan Token
   Kontrol di GUI: abu bila belum diisi, merah bila format tidak
   valid, hijau bila valid. Indikator menilai nilai yang tersimpan,
   dan ikut berubah saat mengetik (kosong berarti biarkan yang
   tersimpan).
+- Aplikasi GUI native (Wails) untuk Windows: jendela
   pengaturan dengan field Channel ID dan Token Kontrol (password,
   nilainya tidak pernah ditampilkan kembali; kosong saat Simpan
   berarti biarkan yang tersimpan), tombol Mulai/Berhenti watcher,
@@ -47,6 +54,9 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   tip (`Budi • 3 Kopi • Rp30.000: "pesannya"`), bukan di baris
   kedua. Popup live Crest ternyata tidak menampilkan baris kedua
   body, jadi pesan tidak pernah terlihat meski kartunya terkirim.
+- Tab Soundboard dihapus dari plugin Trakteer Controls (diganti
+  Latest Gift); kontrol Soundboard tetap bisa dipakai lewat CLI
+  (`--control --widget soundboard`).
 - Kartu notifikasi tes di GUI dan CLI kini memakai format kartu tip
   asli, termasuk contoh pesan dukungan di baris kedua. Pesan
   dukungan pada tip asli memang sudah tampil di baris kedua kartu

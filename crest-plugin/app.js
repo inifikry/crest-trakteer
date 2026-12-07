@@ -1,7 +1,8 @@
-/* Trakteer Controls - halaman tombol di dalam notch Crest.
+/* Trakteer Controls - halaman tombol dan riwayat di dalam notch Crest.
    Tidak ada fetch/XHR/WebSocket di sini: semua permintaan jaringan
    lewat crest.fetch ke ws.trakteer.id, sesuai izin di manifest.
-   Token kontrol disimpan di crest.storage milik plugin ini saja. */
+   Token kontrol disimpan di crest.storage milik plugin ini saja dan
+   dipakai juga sebagai stream_key untuk memuat riwayat hadiah. */
 
 const ACTIONS = {
   "alert": [
@@ -13,33 +14,47 @@ const ACTIONS = {
     ["play", "Putar"], ["pause", "Jeda"], ["hold", "Tahan"],
     ["resume", "Lanjut"], ["prev", "Sebelumnya"], ["next", "Berikutnya"],
     ["clear", "Bersihkan"], ["censor-text", "Sensor Teks"], ["censor-media", "Sensor Media"]
-  ],
-  "soundboard": [
-    ["play", "Putar"], ["pause", "Jeda"], ["clear", "Bersihkan"],
-    ["toggle-hide", "Sembunyikan"]
   ]
 };
 
 const BASE = "https://ws.trakteer.id/api/overlay";
 const TOKEN_KEY = "control_token";
+const GIFT_REFRESH_MS = 15000;
+const GIFT_MAX = 20;
+
+// Label tipe hadiah. Tipe yang belum dikenal ditampilkan apa adanya
+// dengan huruf pertama kapital, jadi item baru dari Trakteer tetap
+// terbaca walau belum ada di peta ini.
+const TYPE_LABELS = {
+  "donation": "Tip",
+  "tip": "Tip",
+  "music-box": "Music Box",
+  "musicbox": "Music Box",
+  "mediashare": "Mediashare",
+  "media-share": "Mediashare",
+  "vote": "Vote",
+  "polling": "Polling",
+  "mabar": "Mabar",
+  "leaderboard": "Leaderboard",
+  "goal": "Goal",
+  "milestone": "Milestone",
+  "streaming-gift": "Streaming Gift",
+  "gift": "Hadiah",
+  "subscription": "Langganan",
+  "follow": "Follow"
+};
 
 let widget = "alert";
 let token = null;
+let giftTimer = null;
 
 const $ = (id) => document.getElementById(id);
 
 function buildURL(w, action) {
-  let path;
   const q = new URLSearchParams();
   q.set("token", token);
-  if (w === "soundboard" && action === "toggle-hide") {
-    path = "/soundboard/control/toggle_hide";
-  } else if (w === "soundboard") {
-    path = "/soundboard-queue/control/" + action;
-  } else {
-    path = "/alert-queue/control/" + action;
-    if (w === "media-share") q.set("widget_type", "media-share");
-  }
+  let path = "/alert-queue/control/" + action;
+  if (w === "media-share") q.set("widget_type", "media-share");
   return BASE + path + "?" + q.toString();
 }
 
@@ -56,6 +71,7 @@ function renderTabs() {
 function renderButtons() {
   const box = $("buttons");
   box.innerHTML = "";
+  if (widget === "gifts") return;
   for (const [action, label] of ACTIONS[widget]) {
     const b = document.createElement("button");
     b.type = "button";
@@ -65,6 +81,156 @@ function renderButtons() {
     b.addEventListener("click", () => send(action, label));
     box.appendChild(b);
   }
+}
+
+function showPanel() {
+  const gifts = widget === "gifts";
+  $("buttons").hidden = gifts;
+  $("gifts").hidden = !gifts;
+  if (gifts) startGiftPolling();
+  else stopGiftPolling();
+}
+
+// --- Latest Gift ---
+
+function typeLabel(t) {
+  if (!t) return "Hadiah";
+  const k = String(t).toLowerCase();
+  if (TYPE_LABELS[k]) return TYPE_LABELS[k];
+  return k.charAt(0).toUpperCase() + k.slice(1);
+}
+
+function supporterName(it) {
+  if (it.is_supporter_hidden || it.is_anonym) return "Seseorang";
+  const n = (it.supporter_name || it.display_name || "").trim();
+  return n || "Seseorang";
+}
+
+function fmtQty(q) {
+  const n = Number(q);
+  if (!Number.isFinite(n)) return "";
+  return Number.isInteger(n) ? String(n) : String(n);
+}
+
+function fmtPrice(p) {
+  if (p == null || p === "") return "";
+  if (typeof p === "number") return "Rp" + p.toLocaleString("id-ID");
+  const s = String(p).trim();
+  return s.startsWith("Rp") ? s : "Rp" + s;
+}
+
+function fmtTime(it) {
+  const raw = it.played_at || it.queued_at || it.created_at || it.time || "";
+  if (!raw) return "";
+  const d = new Date(raw);
+  if (Number.isNaN(d.getTime())) return String(raw);
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  return hh + ":" + mm;
+}
+
+function giftSummary(it) {
+  const parts = [];
+  const q = fmtQty(it.quantity);
+  const unit = it.unit_name || it.unit || "";
+  if (q || unit) parts.push([q, unit].filter(Boolean).join(" "));
+  const price = fmtPrice(it.price != null ? it.price : it.amount);
+  if (price) parts.push(price);
+  return parts.join(" • ");
+}
+
+function giftMessage(it) {
+  return (it.supporter_message || it.message || "").trim();
+}
+
+function renderGifts(items) {
+  const list = $("gift-list");
+  list.innerHTML = "";
+  if (!items.length) {
+    const p = document.createElement("p");
+    p.className = "hint";
+    p.textContent = "Belum ada hadiah.";
+    list.appendChild(p);
+    return;
+  }
+  for (const it of items.slice(0, GIFT_MAX)) {
+    const box = document.createElement("div");
+    box.className = "gift";
+    const head = document.createElement("div");
+    head.className = "g-head";
+    const name = document.createElement("span");
+    name.textContent = supporterName(it) + " • " + typeLabel(it.type || it.kind);
+    const time = document.createElement("span");
+    time.className = "g-time";
+    time.textContent = fmtTime(it);
+    head.appendChild(name);
+    head.appendChild(time);
+    box.appendChild(head);
+    const sum = giftSummary(it);
+    if (sum) {
+      const s = document.createElement("div");
+      s.className = "g-sum";
+      s.textContent = sum;
+      box.appendChild(s);
+    }
+    const msg = giftMessage(it);
+    if (msg) {
+      const m = document.createElement("div");
+      m.className = "g-msg";
+      m.textContent = '"' + msg + '"';
+      box.appendChild(m);
+    }
+    list.appendChild(box);
+  }
+}
+
+// Bentuk respons activity-items tidak didokumentasikan: terima array
+// langsung, atau objek dengan kunci items/data/activity/history.
+function giftItems(body) {
+  if (Array.isArray(body)) return body;
+  if (body && typeof body === "object") {
+    const arr = body.items || body.data || body.activity || body.history;
+    if (Array.isArray(arr)) return arr;
+  }
+  return [];
+}
+
+async function fetchGifts() {
+  if (!token) {
+    setStatus("Isi token kontrol dulu.");
+    return;
+  }
+  setStatus("Memuat riwayat hadiah...");
+  try {
+    const q = new URLSearchParams({ stream_key: token, widget_id: "activity", display_format: "unit" });
+    const r = await crest.fetch(BASE + "/activity-items?" + q.toString(), { method: "GET" });
+    if (r.status < 200 || r.status >= 300) {
+      let msg = "HTTP " + r.status;
+      try {
+        const parsed = JSON.parse(r.body);
+        if (parsed && parsed.error) msg = parsed.error;
+      } catch (e) { /* body bukan JSON, abaikan */ }
+      setStatus("Gagal memuat riwayat: " + msg + ".");
+      return;
+    }
+    let body = null;
+    try { body = JSON.parse(r.body); } catch (e) { body = null; }
+    const items = giftItems(body);
+    renderGifts(items);
+    setStatus(items.length ? "Riwayat diperbarui." : "Belum ada hadiah.");
+  } catch (e) {
+    setStatus("Gagal memuat riwayat: " + (e && e.message ? e.message : "tidak diketahui"));
+  }
+}
+
+function startGiftPolling() {
+  stopGiftPolling();
+  fetchGifts();
+  giftTimer = setInterval(fetchGifts, GIFT_REFRESH_MS);
+}
+
+function stopGiftPolling() {
+  if (giftTimer) { clearInterval(giftTimer); giftTimer = null; }
 }
 
 function showTokenForm(show) {
@@ -122,9 +288,11 @@ async function init() {
       widget = b.dataset.widget;
       renderTabs();
       renderButtons();
-      setStatus("Widget: " + b.textContent + ".");
+      showPanel();
+      if (widget !== "gifts") setStatus("Widget: " + b.textContent + ".");
     });
   });
+  $("gift-refresh").addEventListener("click", fetchGifts);
   $("token-save").addEventListener("click", async () => {
     const v = $("token-input").value.trim();
     if (!v) {
@@ -136,7 +304,8 @@ async function init() {
       token = v;
       $("token-input").value = "";
       showTokenForm(false);
-      setStatus("Token tersimpan. Pilih tombol kontrol di atas.");
+      showPanel();
+      setStatus("Token tersimpan. Pilih tab di atas.");
     } catch (e) {
       setStatus("Gagal menyimpan token: " + (e && e.message ? e.message : "tidak diketahui"));
     }
@@ -144,9 +313,10 @@ async function init() {
   $("token-change").addEventListener("click", () => showTokenForm(true));
   renderTabs();
   renderButtons();
+  showPanel();
   if (token) {
     showTokenForm(false);
-    setStatus("Siap. Pilih widget lalu tekan tombol kontrol.");
+    if (widget !== "gifts") setStatus("Siap. Pilih widget lalu tekan tombol kontrol.");
   } else {
     showTokenForm(true);
     setStatus("Isi token kontrol dulu.");
