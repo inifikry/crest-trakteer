@@ -48,12 +48,76 @@ type Video struct {
 	Start int    `json:"start"`
 }
 
-// notification adalah objek yang dikirim Echo lewat event
-// Illuminate\Notifications\Events\BroadcastNotificationCreated.
-// Field Data di wire berupa string JSON, bukan objek langsung.
-type notification struct {
-	Type string          `json:"type"`
-	Data json.RawMessage `json:"data"`
+// decodeDataField mengembalikan isi sebuah field Pusher yang bisa berupa
+// objek JSON langsung, atau string yang berisi JSON (Pusher sering
+// mengirim data sebagai string JSON, dan Trakteer membungkusnya lagi).
+func decodeDataField(raw json.RawMessage) ([]byte, error) {
+	trimmed := strings.TrimSpace(string(raw))
+	if trimmed == "" || trimmed == "null" {
+		return nil, nil
+	}
+	if strings.HasPrefix(trimmed, `"`) {
+		var s string
+		if err := json.Unmarshal(raw, &s); err != nil {
+			return nil, err
+		}
+		return []byte(s), nil
+	}
+	return raw, nil
+}
+
+// parseTipPayload mencoba membaca Tip dari berbagai bentuk payload yang
+// pernah terlihat dari Trakteer, karena bentuk pastinya ternyata
+// bervariasi antara tip asli dan simulasi:
+//  1. {"type": "...", "data": {"supporter_name": ...}}
+//  2. {"type": "...", "data": "{\"supporter_name\": ...}"} (string ganda)
+//  3. {"type": "...", "data": {"data": {"supporter_name": ...}}}
+//  4. {"type": "...", "supporter_name": ...} (tanpa field data sama sekali)
+func parseTipPayload(notifBytes []byte) (*Tip, string, error) {
+	var fields map[string]json.RawMessage
+	if err := json.Unmarshal(notifBytes, &fields); err != nil {
+		return nil, "", fmt.Errorf("notifikasi bukan JSON: %w", err)
+	}
+	var notifType string
+	if rawType, ok := fields["type"]; ok {
+		_ = json.Unmarshal(rawType, &notifType)
+	}
+	var candidates [][]byte
+	if rawData, ok := fields["data"]; ok {
+		decoded, err := decodeDataField(rawData)
+		if err == nil && len(decoded) > 0 {
+			candidates = append(candidates, decoded)
+			// Unwrap satu lapis lagi bila data masih membungkus data.
+			var inner map[string]json.RawMessage
+			if json.Unmarshal(decoded, &inner) == nil {
+				if rawInner, ok := inner["data"]; ok {
+					if decodedInner, err := decodeDataField(rawInner); err == nil && len(decodedInner) > 0 {
+						candidates = append(candidates, decodedInner)
+					}
+				}
+			}
+		}
+	}
+	// Fallback terakhir: seluruh objek notifikasi dibaca sebagai Tip.
+	candidates = append(candidates, notifBytes)
+	for _, candidate := range candidates {
+		var tip Tip
+		if err := json.Unmarshal(candidate, &tip); err != nil {
+			continue
+		}
+		if tip.SupporterName != "" || tip.Unit != "" || tip.Price != 0 || tip.Quantity != 0 {
+			return &tip, notifType, nil
+		}
+	}
+	return nil, notifType, fmt.Errorf("payload tip tidak berisi field tip yang dikenal: %s", truncateForLog(notifBytes, 500))
+}
+
+func truncateForLog(b []byte, max int) string {
+	s := strings.TrimSpace(string(b))
+	if len(s) > max {
+		return s[:max] + "…"
+	}
+	return s
 }
 
 type pusherMessage struct {
@@ -78,29 +142,29 @@ func parsePusherMessage(raw []byte) (*Tip, error) {
 	case "pusher:error":
 		return nil, fmt.Errorf("pusher error: %s", strings.TrimSpace(string(msg.Data)))
 	case `Illuminate\Notifications\Events\BroadcastNotificationCreated`:
-		// Data di sini string JSON yang berisi objek notifikasi.
-		var dataStr string
-		if err := json.Unmarshal(msg.Data, &dataStr); err != nil {
-			return nil, fmt.Errorf("data notifikasi bukan string JSON: %w", err)
+		// Data di wire biasanya string JSON yang berisi objek notifikasi,
+		// tapi bisa juga objek langsung. decodeDataField menangani keduanya.
+		notifBytes, err := decodeDataField(msg.Data)
+		if err != nil || len(notifBytes) == 0 {
+			return nil, fmt.Errorf("data notifikasi kosong atau bukan JSON: %v", err)
 		}
-		var notif notification
-		if err := json.Unmarshal([]byte(dataStr), &notif); err != nil {
-			return nil, fmt.Errorf("notifikasi bukan JSON: %w", err)
+		tip, notifType, err := parseTipPayload(notifBytes)
+		if err != nil {
+			return nil, fmt.Errorf("payload tip bukan JSON: %w (frame: %s)", err, truncateForLog(raw, 1000))
 		}
-		var tip Tip
-		if err := json.Unmarshal(notif.Data, &tip); err != nil {
-			return nil, fmt.Errorf("payload tip bukan JSON: %w", err)
-		}
-		switch notif.Type {
+		switch notifType {
 		case "new-tip-success", "new-tip-success-approved":
 			tip.IsTest = false
 		case "new-tip-simulation":
 			tip.IsTest = true
 		default:
-			return nil, nil
+			// Tipe tidak dikenal tapi payload tip terbaca: perlakukan
+			// sebagai tip asli bila datang dari channel tip, sebagai tes
+			// bila dari channel tes. Channel ada di msg.Channel.
+			tip.IsTest = strings.Contains(msg.Channel, "-test.")
 		}
 		tip.ReceivedAt = time.Now().Format(time.RFC3339)
-		return &tip, nil
+		return tip, nil
 	default:
 		return nil, nil
 	}

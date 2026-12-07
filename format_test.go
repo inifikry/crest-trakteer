@@ -66,3 +66,32 @@ func TestParsePusherPing(t *testing.T) {
 		t.Errorf("expected errPusherPing, got %v", err)
 	}
 }
+
+func TestParsePusherNotificationVariants(t *testing.T) {
+	// Varian yang menyebabkan bug v0.1.0: notifikasi tanpa field data,
+	// dan data yang dibungkus string dua kali / bertingkat.
+	variants := []string{
+		// Tanpa field data, tip langsung di objek notifikasi.
+		`{"event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","channel":"creator-stream-test.abc","data":"{\"type\":\"new-tip-simulation\",\"supporter_name\":\"Budi\",\"unit\":\"Kopi\",\"quantity\":1,\"price\":5000}"}`,
+		// Data sebagai string JSON di dalam data string.
+		`{"event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","channel":"creator-stream.abc","data":"{\"type\":\"new-tip-success\",\"data\":\"{\\\"supporter_name\\\":\\\"Budi\\\",\\\"unit\\\":\\\"Kopi\\\",\\\"quantity\\\":2,\\\"price\\\":10000}\"}"}`,
+		// Data bertingkat data.data.
+		`{"event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","channel":"creator-stream.abc","data":"{\"type\":\"new-tip-success\",\"data\":{\"data\":{\"supporter_name\":\"Budi\",\"unit\":\"Kopi\",\"quantity\":1,\"price\":5000}}}"}`,
+		// Data sebagai objek langsung, bukan string.
+		`{"event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","channel":"creator-stream.abc","data":{"type":"new-tip-success","data":{"supporter_name":"Budi","unit":"Kopi","quantity":1,"price":5000}}}`,
+	}
+	for i, raw := range variants {
+		tip, err := parsePusherMessage([]byte(raw))
+		if err != nil {
+			t.Errorf("varian %d: unexpected error: %v", i, err)
+			continue
+		}
+		if tip == nil {
+			t.Errorf("varian %d: expected a tip, got nil", i)
+			continue
+		}
+		if tip.SupporterName != "Budi" || tip.Price == 0 {
+			t.Errorf("varian %d: tip = %+v", i, tip)
+		}
+	}
+}
