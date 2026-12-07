@@ -149,6 +149,8 @@ jobs:
       - run: wails build -platform windows/amd64
         working-directory: gui
       - name: Unggah exe GUI ke rilis
-        run: gh release upload "$GITHUB_REF_NAME" gui/build/bin/crest-trakteer-gui.exe --clobber
+        # Di PowerShell, $GITHUB_REF_NAME adalah variabel PowerShell
+        # kosong, bukan env var; pakai ekspresi GitHub di sini.
+        run: gh release upload "${{ github.ref_name }}" gui/build/bin/crest-trakteer-gui.exe --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
