@@ -24,18 +24,21 @@ import (
 	"time"
 )
 
-const version = "0.1.5"
+const version = "0.1.6"
 
 var verbose bool
 
 func main() {
 	var (
-		channelFlag = flag.String("channel", "", "Channel ID Trakteer (base64, dari trakteer.id/manage/webhook/websocket)")
-		configFlag  = flag.String("config", "", "Path config.json (default: %APPDATA%\\crest-trakteer\\config.json)")
-		testNotify  = flag.Bool("test-notify", false, "Kirim satu notice tes lewat crest-notify lalu keluar")
-		verboseFlag = flag.Bool("verbose", false, "Log lebih detail")
-		debugFlag   = flag.Bool("debug-log", false, "Tulis semua frame Pusher mentah ke debug.log di folder config (Channel ID disensor)")
-		versionFlag = flag.Bool("version", false, "Tampilkan versi lalu keluar")
+		channelFlag    = flag.String("channel", "", "Channel ID Trakteer (base64, dari trakteer.id/manage/webhook/websocket)")
+		configFlag     = flag.String("config", "", "Path config.json (default: %APPDATA%\\crest-trakteer\\config.json)")
+		testNotify     = flag.Bool("test-notify", false, "Kirim satu notice tes lewat crest-notify lalu keluar")
+		controlFlag    = flag.String("control", "", "Kirim satu perintah kontrol overlay lalu keluar (play, pause, hold, resume, prev, next, clear, censor-text, censor-media; soundboard juga: toggle-hide)")
+		widgetFlag     = flag.String("widget", "alert", "Widget untuk --control (alert, media-share, soundboard)")
+		controlKeyFlag = flag.String("control-key", "", "Simpan token kontrol Trakteer ke config lalu keluar (token dari URL halaman Controls, diawali trv2-)")
+		verboseFlag    = flag.Bool("verbose", false, "Log lebih detail")
+		debugFlag      = flag.Bool("debug-log", false, "Tulis semua frame Pusher mentah ke debug.log di folder config (Channel ID disensor)")
+		versionFlag    = flag.Bool("version", false, "Tampilkan versi lalu keluar")
 	)
 	flag.Parse()
 	verbose = *verboseFlag
@@ -77,6 +80,42 @@ func main() {
 		}
 		cfg = &Config{Source: "Trakteer"}
 	}
+
+	// Mode satu perintah kontrol: kirim ke Trakteer lalu keluar, tanpa
+	// menjalankan watcher. Token kontrol tidak pernah ditulis ke log.
+	if *controlKeyFlag != "" {
+		cfg.ControlToken = strings.TrimSpace(*controlKeyFlag)
+		if err := saveConfig(configPath, cfg); err != nil {
+			log.Fatalf("tidak bisa menyimpan config: %v", err)
+		}
+		log.Println("Token kontrol tersimpan di config. Jangan dibagikan ke siapa pun.")
+		if *controlFlag == "" {
+			return
+		}
+	}
+	if *controlFlag != "" {
+		if strings.TrimSpace(cfg.ControlToken) == "" {
+			cfg.ControlToken = promptControlToken()
+			if strings.TrimSpace(cfg.ControlToken) == "" {
+				log.Fatal("Token kontrol kosong. Lihat cara mendapatkannya di README bagian Kontrol overlay.")
+			}
+			if err := saveConfig(configPath, cfg); err != nil {
+				log.Fatalf("tidak bisa menyimpan config: %v", err)
+			}
+			log.Println("Token kontrol tersimpan.")
+		}
+		msg, err := sendControl(context.Background(), *widgetFlag, strings.ToLower(strings.TrimSpace(*controlFlag)), cfg.ControlToken)
+		if err != nil {
+			log.Fatalf("perintah kontrol gagal: %v", err)
+		}
+		if msg != "" {
+			log.Printf("Perintah %s (%s) terkirim: %s", *controlFlag, *widgetFlag, msg)
+		} else {
+			log.Printf("Perintah %s (%s) terkirim.", *controlFlag, *widgetFlag)
+		}
+		return
+	}
+
 	if *channelFlag != "" {
 		cfg.ChannelID = strings.TrimSpace(*channelFlag)
 	}
@@ -196,6 +235,20 @@ func promptChannelID() string {
 	fmt.Println("crest-trakteer belum punya Channel ID.")
 	fmt.Println("Buka trakteer.id/manage/webhook/websocket, salin Channel ID, lalu tempel di bawah ini.")
 	fmt.Print("Channel ID: ")
+	reader := bufio.NewReader(os.Stdin)
+	line, _ := reader.ReadString('\n')
+	return strings.TrimSpace(line)
+}
+
+// promptControlToken meminta token kontrol Trakteer sekali, lalu
+// pemanggil menyimpannya ke config. Nilai yang ditempel tidak pernah
+// ditampilkan kembali.
+func promptControlToken() string {
+	fmt.Println("crest-trakteer belum punya token kontrol.")
+	fmt.Println("Buka halaman Controls Trakteer (overlay.trakteer.id/control),")
+	fmt.Println("salin token dari URL halaman itu (?token=...), lalu tempel di bawah ini.")
+	fmt.Println("Token ini bisa mengontrol stream kamu, jangan dibagikan ke siapa pun.")
+	fmt.Print("Token kontrol: ")
 	reader := bufio.NewReader(os.Stdin)
 	line, _ := reader.ReadString('\n')
 	return strings.TrimSpace(line)

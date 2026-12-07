@@ -67,6 +67,45 @@ Untuk tes end-to-end, pakai tombol simulasi / test di halaman
 websocket Trakteer. Exe mendengarkan channel tes juga, jadi simulasi
 itu harus muncul sebagai kartu "Tes Traktiran" di Crest.
 
+## Kontrol overlay (pause/resume/skip)
+
+Exe ini juga bisa mengirim perintah kontrol ke widget overlay
+Trakteer yang sedang jalan di OBS, misalnya untuk pause atau skip
+media livetip. Perintahnya dikirim langsung lewat HTTPS ke Trakteer,
+yang meneruskannya ke widget, jadi tidak perlu browser atau Crest.
+
+```
+crest-trakteer.exe --control pause
+crest-trakteer.exe --control next --widget media-share
+crest-trakteer.exe --control play --widget soundboard
+```
+
+Aksi yang tersedia: `play`, `pause`, `hold`, `resume`, `prev`,
+`next`, `clear`, `censor-text`, `censor-media` untuk widget `alert`
+dan `media-share`; Soundboard memakai `play`, `pause`, `clear`,
+`toggle-hide`. Widget dipilih dengan `--widget
+alert|media-share|soundboard` (default `alert`).
+
+Saat pertama dipakai, exe meminta token kontrol sekali lalu
+menyimpannya di `config.json` di samping Channel ID. Token didapat
+dari URL halaman Controls Trakteer
+(`overlay.trakteer.id/control?token=...`, nilai yang diawali
+`trv2-`). Token bisa juga disimpan langsung tanpa mengirim perintah:
+
+```
+crest-trakteer.exe --control-key <token>
+```
+
+Peringatan: token kontrol sama sensitifnya dengan password. Siapa
+pun yang memilikinya bisa mengontrol stream kamu. Jangan dibagikan,
+dan bila bocor, segera Renew Control Key di dashboard Trakteer
+(token lama langsung tidak valid). Token tidak pernah ditulis ke log
+exe ini.
+
+Batasan: Music Box belum bisa dikontrol lewat sini, karena Trakteer
+tidak mengekspos endpoint-nya. Begitu juga Seek, Volume, dan Mute
+All. Untuk itu tetap pakai halaman Controls bawaan Trakteer.
+
 ## Auto-start (opsional)
 
 Supaya exe jalan sendiri tiap Windows nyala:

@@ -4,6 +4,28 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
+## [0.1.6] - 2026-12-07
+
+### Ditambahkan
+- Perintah kontrol overlay Trakteer: `crest-trakteer.exe --control
+  <aksi>` mengirim satu perintah ke Trakteer lalu keluar, tanpa
+  menjalankan watcher. Aksi untuk Alert Box dan Media Share: play,
+  pause, hold, resume, prev, next, clear, censor-text, censor-media;
+  Soundboard: play, pause, clear, toggle-hide. Pilih widget dengan
+  `--widget alert|media-share|soundboard` (default alert).
+- Token kontrol disimpan di `config.json` (0600, tidak pernah ditulis
+  ke log). Diisi sekali lewat prompt saat pertama pakai `--control`,
+  atau langsung dengan `--control-key <token>`.
+- Mekanisme kontrol terverifikasi: tombol Controls Trakteer hanya
+  mengirim HTTPS GET ke `ws.trakteer.id`, dan server yang meneruskannya
+  ke widget OBS. Endpoint dites dengan token dummy: HTTP 401
+  `invalid_stream_key`, yang membuktikan path-nya benar.
+
+### Diketahui
+- Music Box belum bisa dikontrol lewat sini: Trakteer tidak
+  mengekspos endpoint Music Box di modal Stream Deck-nya. Begitu juga
+  Seek +-5 detik, Volume, dan Mute All.
+
 ## [0.1.5] - 2026-12-07
 
 ### Diperbaiki

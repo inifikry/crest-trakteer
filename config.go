@@ -14,6 +14,11 @@ import (
 // dan tidak pernah masuk ke repo ini.
 type Config struct {
 	ChannelID string `json:"channel_id"`
+	// ControlToken adalah token dari URL halaman Controls Trakteer
+	// (overlay.trakteer.id/control?token=...). Siapa pun yang
+	// memilikinya bisa mengontrol stream, jadi perlakukan seperti
+	// password: hanya di config lokal, tidak pernah ditulis ke log.
+	ControlToken string `json:"control_token,omitempty"`
 	// Source adalah nama aplikasi yang tampil di Crest, sesuai aturan
 	// per-app di Settings -> Notices -> Apps.
 	Source string `json:"source"`
