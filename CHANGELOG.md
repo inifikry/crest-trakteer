@@ -7,7 +7,12 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
-- Indikator abu-merah-hijau di samping label Channel ID dan Token
+- Saklar Mode debug di GUI (kartu Watcher): menyalakan pencatatan
+  `debug.log` tanpa restart, dan pilihannya tersimpan di config
+  sehingga berlaku juga untuk CLI. `debug.log` kini mencatat hasil
+  tiap pemanggilan `crest-notify` (terkirim atau gagal beserta
+  pesannya), supaya kegagalan pengiriman seperti exit 3 bisa
+  dilacak tanpa menebak.
   Kontrol di GUI: abu bila belum diisi, merah bila format tidak
   valid, hijau bila valid. Indikator menilai nilai yang tersimpan,
   dan ikut berubah saat mengetik (kosong berarti biarkan yang

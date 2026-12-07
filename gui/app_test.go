@@ -22,8 +22,31 @@ func newTestApp(t *testing.T) (*App, string) {
 
 func TestGetVersion(t *testing.T) {
 	app, _ := newTestApp(t)
-	if got := app.GetVersion(); got != "0.2.0-rc.4" {
-		t.Errorf("GetVersion = %q, want 0.2.0-rc.4", got)
+	if got := app.GetVersion(); got != "0.2.0-rc.5" {
+		t.Errorf("GetVersion = %q, want 0.2.0-rc.5", got)
+	}
+}
+
+func TestSetDebug(t *testing.T) {
+	app, _ := newTestApp(t)
+	if err := app.SetDebug(true); err != nil {
+		t.Fatal(err)
+	}
+	if !app.GetStatus().Debug {
+		t.Error("SetDebug(true) seharusnya menyalakan debug")
+	}
+	cfg, err := core.LoadConfig(app.configPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !cfg.Debug {
+		t.Error("debug tidak tersimpan di config")
+	}
+	if err := app.SetDebug(false); err != nil {
+		t.Fatal(err)
+	}
+	if app.GetStatus().Debug {
+		t.Error("SetDebug(false) seharusnya mematikan debug")
 	}
 }
 

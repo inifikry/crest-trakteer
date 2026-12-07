@@ -96,6 +96,25 @@ label {
 .tag.red { color: #ff6369; }
 .tag.green { color: #4cc38a; }
 
+label.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+label.check input {
+  width: auto;
+  margin: 0;
+  accent-color: #1f6feb;
+}
+
+.hint-inline {
+  color: #a8a8a8;
+  font-size: 12px;
+}
+
 input, select {
   width: 100%;
   padding: 9px 10px;

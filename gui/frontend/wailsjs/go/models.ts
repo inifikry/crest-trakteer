@@ -8,6 +8,7 @@ export namespace main {
 	    tokenConfigured: boolean;
 	    channelState: string;
 	    tokenState: string;
+	    debug: boolean;
 	    crestNotifyFound: boolean;
 	    configPath: string;
 	    tipCount: number;
@@ -25,6 +26,7 @@ export namespace main {
 	        this.tokenConfigured = source["tokenConfigured"];
 	        this.channelState = source["channelState"];
 	        this.tokenState = source["tokenState"];
+	        this.debug = source["debug"];
 	        this.crestNotifyFound = source["crestNotifyFound"];
 	        this.configPath = source["configPath"];
 	        this.tipCount = source["tipCount"];

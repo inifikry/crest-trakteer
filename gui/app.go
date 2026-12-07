@@ -17,7 +17,7 @@ const version = "0.2.0"
 // preRelease diisi saat kandidat uji, mis. "rc.4", supaya GUI
 // menampilkan versi lengkap (v0.2.0-rc.4). Kosongkan ("") untuk
 // rilis final. const version di atas tetap versi dasar.
-const preRelease = "rc.4"
+const preRelease = "rc.5"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -82,13 +82,15 @@ func (a *App) startup(ctx context.Context) {
 	path, err := core.DefaultConfigPath()
 	if err == nil {
 		a.configPath = path
-		core.InitDebugLog(path, fullVersion(), false)
 		if cfg, err := core.LoadConfig(path); err == nil {
 			a.cfg = cfg
 		}
 	}
 	if a.cfg == nil {
 		a.cfg = &core.Config{Source: "Trakteer"}
+	}
+	if a.configPath != "" {
+		core.SetDebugLog(a.cfg.Debug, a.configPath, fullVersion())
 	}
 	if _, err := core.FindCrestNotify(); err == nil {
 		a.crestOK = true
@@ -113,6 +115,7 @@ type Status struct {
 	TokenConfigured   bool   `json:"tokenConfigured"`
 	ChannelState      string `json:"channelState"`
 	TokenState        string `json:"tokenState"`
+	Debug             bool   `json:"debug"`
 	CrestNotifyFound  bool   `json:"crestNotifyFound"`
 	ConfigPath        string `json:"configPath"`
 	TipCount          int    `json:"tipCount"`
@@ -136,6 +139,7 @@ func (a *App) GetStatus() Status {
 		TokenConfigured:   strings.TrimSpace(a.cfg.ControlToken) != "",
 		ChannelState:      channelState(a.cfg.ChannelID),
 		TokenState:        tokenState(a.cfg.ControlToken),
+		Debug:             a.cfg.Debug,
 		CrestNotifyFound:  a.crestOK,
 		ConfigPath:        a.configPath,
 		TipCount:          a.tipCount,
@@ -172,6 +176,28 @@ func (a *App) SaveConfig(channelID, controlToken string) error {
 	a.appendLogLocked("Pengaturan tersimpan.")
 	if a.watcher != nil && a.watcher.Running() {
 		a.appendLogLocked("Watcher masih memakai Channel ID lama. Berhenti lalu Mulai lagi bila Channel ID diubah.")
+	}
+	return nil
+}
+
+// SetDebug menyalakan atau mematikan mode debug dari GUI. Pilihan
+// disimpan di config.json supaya tetap berlaku setelah restart, dan
+// berlaku juga untuk CLI. debug.log mulai/berhenti dicatat saat itu
+// juga, tanpa perlu restart watcher.
+func (a *App) SetDebug(enabled bool) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.cfg.Debug = enabled
+	if err := core.SaveConfig(a.configPath, a.cfg); err != nil {
+		return err
+	}
+	if a.configPath != "" {
+		core.SetDebugLog(enabled, a.configPath, fullVersion())
+	}
+	if enabled {
+		a.appendLogLocked("Mode debug menyala. Frame Trakteer dan hasil pengiriman dicatat ke debug.log.")
+	} else {
+		a.appendLogLocked("Mode debug mati.")
 	}
 	return nil
 }

@@ -22,6 +22,10 @@ type Config struct {
 	// Source adalah nama aplikasi yang tampil di Crest, sesuai aturan
 	// per-app di Settings -> Notices -> Apps.
 	Source string `json:"source"`
+	// Debug menyalakan pencatatan debug.log (frame Pusher mentah dan
+	// hasil pemanggilan crest-notify). Bisa di-toggle dari GUI dan
+	// berlaku juga untuk CLI, selain flag --debug-log.
+	Debug bool `json:"debug,omitempty"`
 }
 
 func DefaultConfigPath() (string, error) {

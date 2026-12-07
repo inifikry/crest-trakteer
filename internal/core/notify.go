@@ -56,8 +56,14 @@ func RunCrestNotify(ctx context.Context, args ...string) error {
 	hideChildWindow(cmd)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
+		// Hasil pengiriman dicatat di debug.log (bila mode debug
+		// menyala), supaya kegagalan seperti exit 3 bisa dilacak
+		// tanpa menebak. Isi body sudah ada di debug.log lewat
+		// TIP TERBACA, jadi mencatat args di sini konsisten.
+		DebugLogf("NOTIFY GAGAL: args=%v err=%v output=%s", args, err, strings.TrimSpace(string(out)))
 		return fmt.Errorf("crest-notify gagal: %w (output: %s)", err, strings.TrimSpace(string(out)))
 	}
+	DebugLogf("NOTIFY terkirim: args=%v", args)
 	if Verbose {
 		log.Printf("crest-notify: %v -> %s", args, strings.TrimSpace(string(out)))
 	}

@@ -22,6 +22,10 @@ export function SendControl(arg1, arg2) {
   return window['go']['main']['App']['SendControl'](arg1, arg2);
 }
 
+export function SetDebug(arg1) {
+  return window['go']['main']['App']['SetDebug'](arg1);
+}
+
 export function StartWatcher() {
   return window['go']['main']['App']['StartWatcher']();
 }

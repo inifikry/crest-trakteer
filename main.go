@@ -37,7 +37,7 @@ const version = "0.2.0"
 // dan GUI menampilkan versi lengkap (0.2.0-rc.4). Kosongkan ("")
 // untuk rilis final. const version di atas tetap versi dasar, karena
 // pengecekan CI membandingkannya dengan tag tanpa suffix -rc.
-const preRelease = "rc.4"
+const preRelease = "rc.5"
 
 func fullVersion() string {
 	if preRelease == "" {
@@ -103,6 +103,11 @@ func main() {
 			log.Fatalf("tidak bisa membaca config: %v", err)
 		}
 		cfg = &core.Config{Source: "Trakteer"}
+	}
+
+	// Mode debug dari config ikut berlaku, selain flag --debug-log.
+	if cfg.Debug {
+		core.SetDebugLog(true, configPath, fullVersion())
 	}
 
 	// Folder plugin Crest selalu ditulis ulang dari file yang

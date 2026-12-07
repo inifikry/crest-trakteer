@@ -103,6 +103,7 @@ async function refresh() {
       : "Token kontrol belum diisi (perlu untuk tombol kontrol).";
     storedChannelState = st.channelState || "empty";
     storedTokenState = st.tokenState || "empty";
+    $("debug-toggle").checked = !!st.debug;
     refreshChannelDot();
     refreshTokenDot();
     $("config-path").textContent = "Config: " + st.configPath;
@@ -124,6 +125,15 @@ window.runtime.EventsOn("tip", (tip) => {
 
 $("channel-id").addEventListener("input", refreshChannelDot);
 $("control-token").addEventListener("input", refreshTokenDot);
+
+$("debug-toggle").addEventListener("change", async (e) => {
+  try {
+    await window.go.main.App.SetDebug(e.target.checked);
+  } catch (err) {
+    $("watcher-state").textContent = "Gagal mengubah mode debug: " + err;
+    e.target.checked = !e.target.checked;
+  }
+});
 
 $("save-btn").addEventListener("click", async () => {
   $("save-state").textContent = "Menyimpan...";
