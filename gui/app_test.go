@@ -20,6 +20,36 @@ func newTestApp(t *testing.T) (*App, string) {
 	return app, path
 }
 
+func TestGetVersion(t *testing.T) {
+	app, _ := newTestApp(t)
+	if got := app.GetVersion(); got != "0.2.0-rc.4" {
+		t.Errorf("GetVersion = %q, want 0.2.0-rc.4", got)
+	}
+}
+
+func TestGetStatusFieldStates(t *testing.T) {
+	app, _ := newTestApp(t)
+	st := app.GetStatus()
+	if st.ChannelState != "empty" || st.TokenState != "empty" {
+		t.Errorf("state awal = %q/%q, want empty/empty", st.ChannelState, st.TokenState)
+	}
+	// Channel ID valid (base64) dan token diawali trv2-.
+	encoded := base64.StdEncoding.EncodeToString([]byte("test-dummy-123"))
+	app.cfg.ChannelID = encoded
+	app.cfg.ControlToken = "trv2-contoh-token-panjang"
+	st = app.GetStatus()
+	if st.ChannelState != "valid" || st.TokenState != "valid" {
+		t.Errorf("state valid = %q/%q, want valid/valid", st.ChannelState, st.TokenState)
+	}
+	// Channel ID bukan base64 dan token asal tempel.
+	app.cfg.ChannelID = "!!!bukan-base64!!!"
+	app.cfg.ControlToken = "asal-tempel"
+	st = app.GetStatus()
+	if st.ChannelState != "invalid" || st.TokenState != "invalid" {
+		t.Errorf("state invalid = %q/%q, want invalid/invalid", st.ChannelState, st.TokenState)
+	}
+}
+
 func TestSaveConfigValidation(t *testing.T) {
 	app, _ := newTestApp(t)
 	// Channel ID bukan base64: ditolak, tidak ada yang tersimpan.

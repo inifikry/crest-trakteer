@@ -14,6 +14,44 @@ import (
 
 const version = "0.2.0"
 
+// preRelease diisi saat kandidat uji, mis. "rc.4", supaya GUI
+// menampilkan versi lengkap (v0.2.0-rc.4). Kosongkan ("") untuk
+// rilis final. const version di atas tetap versi dasar.
+const preRelease = "rc.4"
+
+func fullVersion() string {
+	if preRelease == "" {
+		return version
+	}
+	return version + "-" + preRelease
+}
+
+// channelState dan tokenState menilai nilai yang tersimpan untuk
+// indikator di GUI: "empty" (belum diisi, abu), "invalid" (merah),
+// "valid" (hijau). Token kontrol dianggap valid bila diawali trv2-
+// seperti token dari URL halaman Controls Trakteer. Indikator ini
+// hanya penanda; Simpan tetap menerima nilai apa pun.
+func channelState(id string) string {
+	if strings.TrimSpace(id) == "" {
+		return "empty"
+	}
+	if _, err := core.DecodeChannelID(id); err != nil {
+		return "invalid"
+	}
+	return "valid"
+}
+
+func tokenState(tok string) string {
+	tok = strings.TrimSpace(tok)
+	if tok == "" {
+		return "empty"
+	}
+	if strings.HasPrefix(tok, "trv2-") && len(tok) >= 12 {
+		return "valid"
+	}
+	return "invalid"
+}
+
 // App adalah jembatan antara jendela Wails dan core watcher. Semua
 // method yang diekspor di sini bisa dipanggil dari frontend.
 // Nilai rahasia (Channel ID, token kontrol) TIDAK PERNAH dikirim ke
@@ -44,7 +82,7 @@ func (a *App) startup(ctx context.Context) {
 	path, err := core.DefaultConfigPath()
 	if err == nil {
 		a.configPath = path
-		core.InitDebugLog(path, version, false)
+		core.InitDebugLog(path, fullVersion(), false)
 		if cfg, err := core.LoadConfig(path); err == nil {
 			a.cfg = cfg
 		}
@@ -65,21 +103,24 @@ func (a *App) startup(ctx context.Context) {
 }
 
 // Status adalah ringkasan state untuk frontend. Tidak berisi nilai
-// rahasia, hanya penanda sudah-diisi atau belum.
+// rahasia, hanya penanda sudah-diisi atau belum, dan penilaian
+// format (empty/invalid/valid) untuk indikator di sebelah label.
 type Status struct {
 	Version           string `json:"version"`
 	Running           bool   `json:"running"`
 	Status            string `json:"status"`
 	ChannelConfigured bool   `json:"channelConfigured"`
 	TokenConfigured   bool   `json:"tokenConfigured"`
+	ChannelState      string `json:"channelState"`
+	TokenState        string `json:"tokenState"`
 	CrestNotifyFound  bool   `json:"crestNotifyFound"`
 	ConfigPath        string `json:"configPath"`
 	TipCount          int    `json:"tipCount"`
 }
 
-// GetVersion mengembalikan versi aplikasi.
+// GetVersion mengembalikan versi aplikasi lengkap, mis. 0.2.0-rc.4.
 func (a *App) GetVersion() string {
-	return version
+	return fullVersion()
 }
 
 // GetStatus mengembalikan status aplikasi saat ini.
@@ -88,11 +129,13 @@ func (a *App) GetStatus() Status {
 	defer a.mu.Unlock()
 	running := a.watcher != nil && a.watcher.Running()
 	return Status{
-		Version:           version,
+		Version:           fullVersion(),
 		Running:           running,
 		Status:            a.status,
 		ChannelConfigured: strings.TrimSpace(a.cfg.ChannelID) != "",
 		TokenConfigured:   strings.TrimSpace(a.cfg.ControlToken) != "",
+		ChannelState:      channelState(a.cfg.ChannelID),
+		TokenState:        tokenState(a.cfg.ControlToken),
 		CrestNotifyFound:  a.crestOK,
 		ConfigPath:        a.configPath,
 		TipCount:          a.tipCount,
@@ -173,9 +216,12 @@ func (a *App) StopWatcher() {
 	}
 }
 
-// TestNotify mengirim satu notice tes lewat crest-notify.
+// TestNotify mengirim satu notice tes lewat crest-notify, memakai
+// format kartu yang sama dengan tip asli, termasuk contoh pesan
+// dukungan di baris kedua.
 func (a *App) TestNotify() error {
-	if err := core.RunCrestNotify(context.Background(), "Traktiran baru", "-b", "Budi • 3 Kopi • Rp30.000", "-s", "Trakteer"); err != nil {
+	tip := core.Tip{SupporterName: "Budi", Unit: "Kopi", Quantity: 3, Price: 30000, SupporterMessage: "Semangat terus, bang!", IsTest: true}
+	if err := core.NotifyTip(context.Background(), "Trakteer", tip); err != nil {
 		return err
 	}
 	a.appendLog("Notifikasi tes terkirim.")

@@ -6,6 +6,8 @@ export namespace main {
 	    status: string;
 	    channelConfigured: boolean;
 	    tokenConfigured: boolean;
+	    channelState: string;
+	    tokenState: string;
 	    crestNotifyFound: boolean;
 	    configPath: string;
 	    tipCount: number;
@@ -21,6 +23,8 @@ export namespace main {
 	        this.status = source["status"];
 	        this.channelConfigured = source["channelConfigured"];
 	        this.tokenConfigured = source["tokenConfigured"];
+	        this.channelState = source["channelState"];
+	        this.tokenState = source["tokenState"];
 	        this.crestNotifyFound = source["crestNotifyFound"];
 	        this.configPath = source["configPath"];
 	        this.tipCount = source["tipCount"];

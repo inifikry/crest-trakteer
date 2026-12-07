@@ -70,6 +70,32 @@ label {
   margin-bottom: 4px;
 }
 
+/* Indikator status di samping label: abu = belum diisi,
+   merah = format tidak valid, hijau = valid. */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+
+.dot.grey { background: #777; }
+.dot.red { background: #e5484d; }
+.dot.green { background: #30a46c; }
+
+.tag {
+  font-size: 11px;
+  font-weight: normal;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+.tag.grey { color: #a8a8a8; }
+.tag.red { color: #ff6369; }
+.tag.green { color: #4cc38a; }
+
 input, select {
   width: 100%;
   padding: 9px 10px;

@@ -26,6 +26,16 @@ func TestFormatTipBody(t *testing.T) {
 	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000" {
 		t.Errorf("FormatTipBody = %q", got)
 	}
+	// Pesan dukungan tampil di baris kedua kartu Crest.
+	tip.SupporterMessage = "Semangat terus, bang!"
+	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000\nSemangat terus, bang!" {
+		t.Errorf("FormatTipBody dengan pesan = %q", got)
+	}
+	// Pesan panjang dipotong 120 karakter supaya kartu tetap ringkas.
+	tip.SupporterMessage = strings.Repeat("a", 150)
+	if got := FormatTipBody(tip); got != "Budi • 3 Kopi • Rp30.000\n"+strings.Repeat("a", 120)+"…" {
+		t.Errorf("FormatTipBody pesan panjang = %q", got)
+	}
 }
 
 func TestDecodeChannelID(t *testing.T) {

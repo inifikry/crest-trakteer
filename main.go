@@ -33,6 +33,19 @@ import (
 
 const version = "0.2.0"
 
+// preRelease diisi saat kandidat uji, mis. "rc.4", supaya --version
+// dan GUI menampilkan versi lengkap (0.2.0-rc.4). Kosongkan ("")
+// untuk rilis final. const version di atas tetap versi dasar, karena
+// pengecekan CI membandingkannya dengan tag tanpa suffix -rc.
+const preRelease = "rc.4"
+
+func fullVersion() string {
+	if preRelease == "" {
+		return version
+	}
+	return version + "-" + preRelease
+}
+
 var verbose bool
 
 func main() {
@@ -53,7 +66,7 @@ func main() {
 	core.Verbose = *verboseFlag
 
 	if *versionFlag {
-		fmt.Printf("crest-trakteer %s\n", version)
+		fmt.Printf("crest-trakteer %s\n", fullVersion())
 		return
 	}
 
@@ -67,14 +80,17 @@ func main() {
 			log.Fatalf("tidak bisa menentukan path config: %v", err)
 		}
 	}
-	core.InitDebugLog(configPath, version, *debugFlag)
+	core.InitDebugLog(configPath, fullVersion(), *debugFlag)
 	defer core.CloseDebugLog()
 	if *debugFlag {
 		log.Println("Mode debug menyala: semua pesan Trakteer dicatat ke debug.log di folder config.")
 	}
 
 	if *testNotify {
-		if err := core.RunCrestNotify(context.Background(), "Traktiran baru", "-b", "Budi • 3 Kopi • Rp30.000", "-s", "Trakteer"); err != nil {
+		// Kartu tes memakai format yang sama dengan tip asli,
+		// termasuk contoh pesan dukungan di baris kedua.
+		tip := core.Tip{SupporterName: "Budi", Unit: "Kopi", Quantity: 3, Price: 30000, SupporterMessage: "Semangat terus, bang!", IsTest: true}
+		if err := core.NotifyTip(context.Background(), "Trakteer", tip); err != nil {
 			log.Fatalf("tes crest-notify gagal: %v", err)
 		}
 		log.Println("tes crest-notify terkirim. Cek notch Crest (dan pastikan Live notices menyala dan Windows Do Not Disturb mati).")
@@ -187,7 +203,7 @@ func main() {
 	}
 	watcher := core.NewWatcher(decodedID, cfg.Source, configPath, handler)
 
-	log.Printf("crest-trakteer %s jalan. (Ctrl+C untuk berhenti)", version)
+	log.Printf("crest-trakteer %s jalan. (Ctrl+C untuk berhenti)", fullVersion())
 	watcher.Start()
 	<-ctx.Done()
 	watcher.Stop()

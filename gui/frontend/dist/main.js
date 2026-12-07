@@ -14,6 +14,58 @@ const statusLabels = {
 };
 
 let running = false;
+let storedChannelState = "empty";
+let storedTokenState = "empty";
+
+// Indikator abu-merah-hijau di samping label Channel ID dan Token
+// Kontrol. Field kosong berarti biarkan nilai tersimpan, jadi
+// indikator menampilkan state nilai tersimpan, bukan "belum diisi".
+const stateText = {
+  channel: { empty: "Belum diisi", invalid: "Tidak valid", valid: "Valid" },
+  token: { empty: "Belum diisi", invalid: "Format tidak dikenal", valid: "Valid" },
+};
+
+function setFieldState(kind, state) {
+  const dot = $(kind + "-dot");
+  const tag = $(kind + "-tag");
+  dot.className = "dot " + state;
+  tag.className = "tag " + state;
+  tag.textContent = stateText[kind][state] || state;
+}
+
+// Cek format Channel ID seperti di Go (DecodeChannelID): base64
+// (padding boleh hilang), hasil decode 1-128 karakter dan hanya
+// berisi huruf, angka, -, _ dan .
+function previewChannel(value) {
+  const v = value.trim();
+  if (v === "" || v.length > 512) return v === "" ? "empty" : "invalid";
+  let padded = v;
+  while (padded.length % 4 !== 0) padded += "=";
+  let decoded;
+  try {
+    decoded = atob(padded).trim();
+  } catch (e) {
+    return "invalid";
+  }
+  if (decoded === "" || decoded.length > 128) return "invalid";
+  return /^[A-Za-z0-9._-]+$/.test(decoded) ? "valid" : "invalid";
+}
+
+function previewToken(value) {
+  const v = value.trim();
+  if (v === "") return "empty";
+  return v.startsWith("trv2-") && v.length >= 12 ? "valid" : "invalid";
+}
+
+function refreshChannelDot() {
+  const v = $("channel-id").value;
+  setFieldState("channel", v === "" ? storedChannelState : previewChannel(v));
+}
+
+function refreshTokenDot() {
+  const v = $("control-token").value;
+  setFieldState("token", v === "" ? storedTokenState : previewToken(v));
+}
 
 function setStatus(status) {
   const badge = $("status-badge");
@@ -49,6 +101,10 @@ async function refresh() {
     $("token-state").textContent = st.tokenConfigured
       ? "Token kontrol sudah tersimpan. Kosongkan bila tidak diubah."
       : "Token kontrol belum diisi (perlu untuk tombol kontrol).";
+    storedChannelState = st.channelState || "empty";
+    storedTokenState = st.tokenState || "empty";
+    refreshChannelDot();
+    refreshTokenDot();
     $("config-path").textContent = "Config: " + st.configPath;
     setStatus(st.status);
     const logs = await window.go.main.App.GetLogs();
@@ -65,6 +121,9 @@ window.runtime.EventsOn("status", () => refresh());
 window.runtime.EventsOn("tip", (tip) => {
   $("tip-count").textContent = tip.count;
 });
+
+$("channel-id").addEventListener("input", refreshChannelDot);
+$("control-token").addEventListener("input", refreshTokenDot);
 
 $("save-btn").addEventListener("click", async () => {
   $("save-state").textContent = "Menyimpan...";

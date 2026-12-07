@@ -7,7 +7,11 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
-- Aplikasi GUI native (Wails v2) `crest-trakteer-gui.exe`: jendela
+- Indikator abu-merah-hijau di samping label Channel ID dan Token
+  Kontrol di GUI: abu bila belum diisi, merah bila format tidak
+  valid, hijau bila valid. Indikator menilai nilai yang tersimpan,
+  dan ikut berubah saat mengetik (kosong berarti biarkan yang
+  tersimpan).
   pengaturan dengan field Channel ID dan Token Kontrol (password,
   nilainya tidak pernah ditampilkan kembali; kosong saat Simpan
   berarti biarkan yang tersimpan), tombol Mulai/Berhenti watcher,
@@ -32,6 +36,13 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   `crest-trakteer-gui-v0.2.0-rc.2.exe` dan
   `crest-trakteer-v0.2.0-rc.2.exe`, supaya file dari versi berbeda
   tidak tertukar di Downloads.
+- Versi yang ditampilkan GUI dan CLI kini lengkap dengan kode
+  kandidat, mis. v0.2.0-rc.4, bukan hanya v0.2.0.
+- Kartu notifikasi tes di GUI dan CLI kini memakai format kartu tip
+  asli, termasuk contoh pesan dukungan di baris kedua. Pesan
+  dukungan pada tip asli memang sudah tampil di baris kedua kartu
+  sejak awal (maks 120 karakter); kartu tes sebelumnya memakai teks
+  hardcoded tanpa pesan.
 
 ### Diketahui
 - Auto-start belum ada di GUI; tetap lewat shortcut di
