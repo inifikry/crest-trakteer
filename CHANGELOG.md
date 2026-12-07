@@ -42,6 +42,12 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ### Diperbaiki
 - Jendela cmd tidak lagi berkedip saat GUI memanggil crest-notify
   (proses anak disembunyikan di Windows).
+- Tab Latest Gift kini membaca bentuk feed item activity-items
+  yang benar: nama, dukungan, dan pesan ada di dalam `payload`,
+  waktu ada di `at`, dan teks aksi mengikuti `templateKey`.
+  Sebelumnya plugin membaca field atas item antrean mentah yang
+  tidak ada di respons ini, sehingga semua item tampil sebagai
+  "Seseorang" tanpa jumlah, nominal, pesan, atau jam.
 
 ### Diubah
 - Nama file exe di rilis kini memuat versi, mis.

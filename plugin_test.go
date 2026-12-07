@@ -60,6 +60,11 @@ func TestPluginManifest(t *testing.T) {
 	if strings.Contains(string(js), "soundboard") {
 		t.Errorf("app.js masih berisi soundboard yang sudah diganti tab Latest Gift")
 	}
+	// Item activity-items adalah feed item: datanya di payload/at,
+	// bukan di field atas item antrean mentah.
+	if !strings.Contains(string(js), "templateKey") || !strings.Contains(string(js), "payload") {
+		t.Errorf("app.js tidak membaca bentuk feed item activity-items (templateKey/payload)")
+	}
 }
 
 func TestExportPlugin(t *testing.T) {

@@ -22,14 +22,16 @@ const TOKEN_KEY = "control_token";
 const GIFT_REFRESH_MS = 15000;
 const GIFT_MAX = 20;
 
-// Label tipe hadiah. Tipe yang belum dikenal ditampilkan apa adanya
+// Label tipe feed. Tipe yang belum dikenal ditampilkan apa adanya
 // dengan huruf pertama kapital, jadi item baru dari Trakteer tetap
 // terbaca walau belum ada di peta ini.
 const TYPE_LABELS = {
+  "support": "Tip",
   "donation": "Tip",
   "tip": "Tip",
   "music-box": "Music Box",
   "musicbox": "Music Box",
+  "music": "Music Box",
   "mediashare": "Mediashare",
   "media-share": "Mediashare",
   "vote": "Vote",
@@ -38,10 +40,26 @@ const TYPE_LABELS = {
   "leaderboard": "Leaderboard",
   "goal": "Goal",
   "milestone": "Milestone",
+  "duration": "Durasi",
   "streaming-gift": "Streaming Gift",
   "gift": "Hadiah",
   "subscription": "Langganan",
-  "follow": "Follow"
+  "follow": "Follow",
+  "shop": "Shop"
+};
+
+// Template teks activity feed Trakteer (dari bundle widget overlay).
+// Placeholder diisi dari item.payload: supporter, dukungan, song,
+// nama_mabar, ranking, duration, jumlah, opsi, produk.
+const FEED_TEMPLATES = {
+  "donation": "{supporter} mentrakteer {dukungan}",
+  "supportNominal": "{supporter} mentrakteer {dukungan}",
+  "leaderboardRank": "{supporter} meraih peringkat {ranking} di leaderboard",
+  "duration": "{supporter} menambahkan {duration} ke durasi stream",
+  "vote": "{supporter} mengirim {jumlah} vote untuk opsi {opsi} di polling",
+  "musicRequest": "{supporter} merequest lagu {song}",
+  "mabarRequest": "{supporter} merequest mabar {nama_mabar}",
+  "shop": "{supporter} membeli shop {produk}"
 };
 
 let widget = "alert";
@@ -92,6 +110,11 @@ function showPanel() {
 }
 
 // --- Latest Gift ---
+// Bentuk item activity-items adalah FEED item, bukan item antrean
+// alert mentah: nama, dukungan, dan pesan ada di dalam `payload`,
+// waktu ada di `at`, dan teks aksi ditentukan `templateKey`.
+// (Field atas seperti supporter_name/quantity/price tidak ada di
+// item ini, jadi membacanya selalu menghasilkan "Seseorang" kosong.)
 
 function typeLabel(t) {
   if (!t) return "Hadiah";
@@ -100,27 +123,18 @@ function typeLabel(t) {
   return k.charAt(0).toUpperCase() + k.slice(1);
 }
 
-function supporterName(it) {
-  if (it.is_supporter_hidden || it.is_anonym) return "Seseorang";
-  const n = (it.supporter_name || it.display_name || "").trim();
+function feedPayload(it) {
+  return (it && typeof it.payload === "object" && it.payload) || {};
+}
+
+function feedSupporter(it) {
+  const p = feedPayload(it);
+  const n = (p.supporter || it.supporter_name || it.display_name || "").trim();
   return n || "Seseorang";
 }
 
-function fmtQty(q) {
-  const n = Number(q);
-  if (!Number.isFinite(n)) return "";
-  return Number.isInteger(n) ? String(n) : String(n);
-}
-
-function fmtPrice(p) {
-  if (p == null || p === "") return "";
-  if (typeof p === "number") return "Rp" + p.toLocaleString("id-ID");
-  const s = String(p).trim();
-  return s.startsWith("Rp") ? s : "Rp" + s;
-}
-
-function fmtTime(it) {
-  const raw = it.played_at || it.queued_at || it.created_at || it.time || "";
+function feedTime(it) {
+  const raw = it.at || it.played_at || it.queued_at || it.created_at || it.time || "";
   if (!raw) return "";
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) return String(raw);
@@ -129,18 +143,35 @@ function fmtTime(it) {
   return hh + ":" + mm;
 }
 
-function giftSummary(it) {
-  const parts = [];
-  const q = fmtQty(it.quantity);
-  const unit = it.unit_name || it.unit || "";
-  if (q || unit) parts.push([q, unit].filter(Boolean).join(" "));
-  const price = fmtPrice(it.price != null ? it.price : it.amount);
-  if (price) parts.push(price);
-  return parts.join(" • ");
+function feedText(it) {
+  const p = feedPayload(it);
+  const vals = {
+    supporter: feedSupporter(it),
+    dukungan: p.dukungan || "",
+    song: p.song || "",
+    nama_mabar: p.nama_mabar || "",
+    ranking: p.ranking || "",
+    duration: p.duration || "",
+    jumlah: p.jumlah || "",
+    opsi: p.opsi || "",
+    produk: p.produk || ""
+  };
+  const tpl = FEED_TEMPLATES[it.templateKey];
+  if (tpl) {
+    return tpl.replace(/\{(\w+)\}/g, (_, k) => vals[k] || "");
+  }
+  // Fallback untuk templateKey yang belum dikenal: nama + label tipe
+  // + nilai payload yang ada (dukungan/lagu/durasi/dll).
+  const bits = [vals.dukungan, vals.song, vals.nama_mabar, vals.ranking, vals.duration, vals.produk].filter(Boolean);
+  let text = vals.supporter + " • " + typeLabel(it.type || it.kind);
+  if (bits.length) text += " " + bits.join(" ");
+  return text;
 }
 
-function giftMessage(it) {
-  return (it.supporter_message || it.message || "").trim();
+function feedMessage(it) {
+  if (it.isCensorMedia) return "";
+  const p = feedPayload(it);
+  return (p.pesan || it.supporter_message || it.message || "").trim();
 }
 
 function renderGifts(items) {
@@ -158,22 +189,15 @@ function renderGifts(items) {
     box.className = "gift";
     const head = document.createElement("div");
     head.className = "g-head";
-    const name = document.createElement("span");
-    name.textContent = supporterName(it) + " • " + typeLabel(it.type || it.kind);
+    const main = document.createElement("span");
+    main.textContent = feedText(it);
     const time = document.createElement("span");
     time.className = "g-time";
-    time.textContent = fmtTime(it);
-    head.appendChild(name);
+    time.textContent = feedTime(it);
+    head.appendChild(main);
     head.appendChild(time);
     box.appendChild(head);
-    const sum = giftSummary(it);
-    if (sum) {
-      const s = document.createElement("div");
-      s.className = "g-sum";
-      s.textContent = sum;
-      box.appendChild(s);
-    }
-    const msg = giftMessage(it);
+    const msg = feedMessage(it);
     if (msg) {
       const m = document.createElement("div");
       m.className = "g-msg";
