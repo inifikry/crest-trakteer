@@ -17,7 +17,7 @@ const version = "0.2.0"
 // preRelease diisi saat kandidat uji, mis. "rc.4", supaya GUI
 // menampilkan versi lengkap (v0.2.0-rc.4). Kosongkan ("") untuk
 // rilis final. const version di atas tetap versi dasar.
-const preRelease = "rc.8"
+const preRelease = "rc.9"
 
 func fullVersion() string {
 	if preRelease == "" {

@@ -126,6 +126,8 @@ html, body {
 
 .gifts-head { justify-content: space-between; margin-bottom: 8px; }
 .gifts-head .hint { margin: 0; }
+.gifts-right { display: flex; gap: 8px; align-items: center; }
+.g-updated { color: var(--c-label-2); font-size: 12px; white-space: nowrap; }
 
 .gift {
   padding: 8px 10px;

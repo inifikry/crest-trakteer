@@ -53,6 +53,9 @@ func TestPluginManifest(t *testing.T) {
 	if !strings.Contains(string(html), "Latest Gift") || !strings.Contains(string(html), "gift-list") {
 		t.Errorf("index.html tidak punya tab Latest Gift")
 	}
+	if !strings.Contains(string(html), "gift-updated") {
+		t.Errorf("index.html tidak punya penanda jam terakhir diperbarui")
+	}
 	js, _ := fs.ReadFile(pluginFiles, "crest-plugin/app.js")
 	if !strings.Contains(string(js), "activity-items") || !strings.Contains(string(js), "stream_key") {
 		t.Errorf("app.js tidak memuat riwayat dari activity-items")
@@ -64,6 +67,9 @@ func TestPluginManifest(t *testing.T) {
 	// bukan di field atas item antrean mentah.
 	if !strings.Contains(string(js), "templateKey") || !strings.Contains(string(js), "payload") {
 		t.Errorf("app.js tidak membaca bentuk feed item activity-items (templateKey/payload)")
+	}
+	if !strings.Contains(string(js), "Terakhir diperbarui") || !strings.Contains(string(js), "gift-updated") {
+		t.Errorf("app.js tidak menampilkan jam terakhir diperbarui")
 	}
 }
 

@@ -7,6 +7,10 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 ## [0.2.0] - 2026-12-07
 
 ### Ditambahkan
+- Tab Latest Gift menampilkan jam terakhir diperbarui
+  ("Terakhir diperbarui HH:MM:SS") di samping tombol Muat ulang,
+  supaya terlihat kapan riwayat terakhir berhasil ditarik. Jam
+  hanya berubah saat tarik data berhasil.
 - Tab Latest Gift di plugin Trakteer Controls (menggantikan tab
   Soundboard): menampilkan riwayat hadiah terbaru dari Trakteer
   (tip, Music Box, Mediashare, dan tipe lain) lewat endpoint

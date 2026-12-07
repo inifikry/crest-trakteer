@@ -37,7 +37,7 @@ const version = "0.2.0"
 // dan GUI menampilkan versi lengkap (0.2.0-rc.4). Kosongkan ("")
 // untuk rilis final. const version di atas tetap versi dasar, karena
 // pengecekan CI membandingkannya dengan tag tanpa suffix -rc.
-const preRelease = "rc.8"
+const preRelease = "rc.9"
 
 func fullVersion() string {
 	if preRelease == "" {

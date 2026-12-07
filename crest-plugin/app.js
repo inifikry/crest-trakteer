@@ -219,6 +219,12 @@ function giftItems(body) {
   return [];
 }
 
+function clockNow() {
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, "0");
+  return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+}
+
 async function fetchGifts() {
   if (!token) {
     setStatus("Isi token kontrol dulu.");
@@ -241,6 +247,9 @@ async function fetchGifts() {
     try { body = JSON.parse(r.body); } catch (e) { body = null; }
     const items = giftItems(body);
     renderGifts(items);
+    // Jam ini hanya diperbarui saat tarik data berhasil, supaya jam
+    // yang tampil selalu jam data terakhir yang benar-benar baru.
+    $("gift-updated").textContent = "Terakhir diperbarui " + clockNow() + ".";
     setStatus(items.length ? "Riwayat diperbarui." : "Belum ada hadiah.");
   } catch (e) {
     setStatus("Gagal memuat riwayat: " + (e && e.message ? e.message : "tidak diketahui"));
