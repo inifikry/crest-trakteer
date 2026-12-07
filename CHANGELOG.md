@@ -16,7 +16,8 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   visibleItemCount, pesan mengikuti activityShowSupportMessage, jam
   mengikuti activityShowTime dan format 12/24 jam, urutan mengikuti
   newestPlacement. Kalau settingan gagal ditarik, daftar tampil
-  seperti biasa.
+  seperti biasa. Baris status Latest Gift kini memberitahu apakah
+  settingan widget berhasil dipakai atau tidak.
 - Footer GUI: "Made with ❤ by inifikry" dengan efek roll text
   Animata pada nama (bukan hyperlink), dan tombol X ke
   x.com/inifikry dengan efek hover interaction (logo X muncul
@@ -64,6 +65,16 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   semua warna (abu/merah/hijau). Sebelumnya nama class warnanya
   salah ("dot valid" bukan "dot green") sehingga titik transparan
   dan teks Valid tetap putih.
+- Label indikator kini rata tengah vertikal: titik, teks label, dan
+  tag Valid/Invalid dibungkus flex (`.field-label`) supaya tidak
+  miring seperti sebelumnya.
+- Latest Gift kini menampilkan item terbaru di atas. Respons
+  activity-items ternyata urut kronologis (terlama dulu, terbaru
+  terakhir), seperti yang dipakai widget Trakteer: plugin mengambil
+  N item terbaru dari belakang lalu membaliknya bila item terbaru
+  harus di atas (newestPlacement "top"). Sebelumnya plugin
+  menampilkan urutan mentah dan memotong N item pertama, sehingga
+  item lama yang muncul di atas dan item terbaru bisa terpotong.
 - Tab Latest Gift kini membaca bentuk feed item activity-items
   yang benar: nama, dukungan, dan pesan ada di dalam `payload`,
   waktu ada di `at`, dan teks aksi mengikuti `templateKey`.
@@ -87,11 +98,21 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   (`--control --widget soundboard`).
 - Tombol "Mulai" memakai efek shining button Animata (bilah kilau
   menyapu tombol saat hover).
-- Tombol Simpan dan Kirim Notifikasi Tes memakai efek swipe button
-  Animata (lapis kedua naik dari bawah saat hover).
+- Tombol Simpan, Kirim Notifikasi Tes, dan keempat tombol Kontrol
+  Overlay (Putar, Jeda, Berikutnya, Sebelumnya) memakai efek swipe
+  button Animata (lapis kedua naik dari bawah saat hover).
 - Lencana status watcher di kanan atas diubah tampilannya supaya
   jelas sebagai label, bukan tombol (titik warna + teks, tanpa
   latar pil).
+- Versi plugin yang di-export kini versi lengkap exe (mis.
+  0.2.0-rc.11), sehingga versi di daftar plugin Crest bisa
+  dibedakan per rc. File di repo tetap memakai versi dasar 0.2.0.
+- Data WebView2 GUI kini disimpan di satu folder tetap
+  `%APPDATA%\crest-trakteer\webview2` (sama dengan folder config
+  CLI). Sebelumnya Wails membuat satu folder per nama exe di
+  %APPDATA%, sehingga tiap rc menumpuk folder baru
+  (`crest-trakteer-gui-v0.2.0-rc.N.exe`). Folder lama bisa dihapus
+  manual setelah GUI ditutup.
 - Kartu notifikasi tes di GUI dan CLI kini memakai format kartu tip
   asli, termasuk contoh pesan dukungan di baris kedua. Pesan
   dukungan pada tip asli memang sudah tampil di baris kedua kartu

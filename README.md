@@ -153,8 +153,11 @@ sama sebagai `stream_key`, diperbarui tiap 15 detik selagi tab
 terbuka. Isi tab mengikuti settingan widget Activity yang diatur
 di dashboard Trakteer (endpoint `widget-settings`): tipe yang
 tampil, teks template, format unit/nominal, jumlah item, tampil
-pesan/jam, dan urutan. Kalau settingan gagal ditarik, daftar
-tampil seperti biasa. Tab Soundboard tidak ada lagi di plugin; kontrol
+pesan/jam, dan urutan (item terbaru di atas, kecuali settingan
+newestPlacement-nya "bottom"). Kalau settingan gagal ditarik, daftar
+tampil seperti biasa dan baris status memberitahunya. Versi plugin
+yang terpasang mengikuti versi exe (mis. 0.2.0-rc.11), jadi tiap
+rc bisa dibedakan di daftar plugin Crest. Tab Soundboard tidak ada lagi di plugin; kontrol
 Soundboard tetap bisa dipakai lewat `--control --widget
 soundboard`.
 

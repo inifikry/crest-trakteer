@@ -41,6 +41,13 @@ func exportPlugin(dir string) error {
 		if err != nil {
 			return err
 		}
+		if e.Name() == "crest-plugin.json" {
+			// Versi yang di-export selalu versi lengkap exe
+			// (mis. 0.2.0-rc.11) supaya versi plugin yang terpasang
+			// di Crest bisa dibedakan per rc. File di repo tetap
+			// memakai versi dasar (0.2.0).
+			data = pluginVersionField.ReplaceAll(data, []byte(`"version":"`+fullVersion()+`"`))
+		}
 		target := filepath.Join(dir, e.Name())
 		if old, err := os.ReadFile(target); err == nil && bytes.Equal(old, data) {
 			continue
@@ -71,6 +78,10 @@ type pluginManifest struct {
 
 var pluginIDPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,30}[a-z0-9]$`)
 var pluginVersionPattern = regexp.MustCompile(`^\d+\.\d+\.\d+$`)
+
+// pluginVersionField menemukan field "version" di crest-plugin.json
+// (file tersimpan minified satu baris, tapi pola ini toleran spasi).
+var pluginVersionField = regexp.MustCompile(`"version"\s*:\s*"[^"]*"`)
 
 func loadPluginManifest() (*pluginManifest, error) {
 	data, err := fs.ReadFile(pluginFiles, "crest-plugin/crest-plugin.json")

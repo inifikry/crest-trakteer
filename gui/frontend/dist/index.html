@@ -15,13 +15,11 @@
 
   <section class="card">
     <h2>Pengaturan</h2>
-    <label><span class="dot grey" id="channel-dot"></span> Channel ID
-      <span class="tag grey" id="channel-tag">Belum diisi</span>
+    <label><span class="field-label"><span class="dot grey" id="channel-dot"></span>Channel ID<span class="tag grey" id="channel-tag">Belum diisi</span></span>
       <input id="channel-id" type="password" autocomplete="off" placeholder="Tempel Channel ID dari Trakteer">
     </label>
     <p class="hint" id="channel-state"></p>
-    <label><span class="dot grey" id="token-dot"></span> Token Kontrol
-      <span class="tag grey" id="token-tag">Belum diisi</span>
+    <label><span class="field-label"><span class="dot grey" id="token-dot"></span>Token Kontrol<span class="tag grey" id="token-tag">Belum diisi</span></span>
       <input id="control-token" type="password" autocomplete="off" placeholder="Token dari URL halaman Controls (trv2-...)">
     </label>
     <p class="hint" id="token-state"></p>
@@ -50,10 +48,10 @@
       </select>
     </div>
     <div class="row">
-      <button class="ctl" data-action="play">Putar</button>
-      <button class="ctl" data-action="pause">Jeda</button>
-      <button class="ctl" data-action="next">Berikutnya</button>
-      <button class="ctl" data-action="prev">Sebelumnya</button>
+      <button class="ctl swipe" data-action="play"><span class="swipe-first">Putar</span><span class="swipe-second">Putar</span></button>
+      <button class="ctl swipe" data-action="pause"><span class="swipe-first">Jeda</span><span class="swipe-second">Jeda</span></button>
+      <button class="ctl swipe" data-action="next"><span class="swipe-first">Berikutnya</span><span class="swipe-second">Berikutnya</span></button>
+      <button class="ctl swipe" data-action="prev"><span class="swipe-first">Sebelumnya</span><span class="swipe-second">Sebelumnya</span></button>
     </div>
     <p class="hint" id="control-state"></p>
   </section>

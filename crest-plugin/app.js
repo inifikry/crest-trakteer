@@ -333,14 +333,20 @@ async function fetchGifts() {
     let body = null;
     try { body = JSON.parse(r.body); } catch (e) { body = null; }
     let items = giftItems(body).filter(giftVisible);
-    if (giftSettings && giftSettings.newestPlacement === "bottom") items = items.slice().reverse();
     const max = (giftSettings && Number.isFinite(Number(giftSettings.visibleItemCount)) && Number(giftSettings.visibleItemCount) > 0)
       ? Number(giftSettings.visibleItemCount) : GIFT_MAX;
+    // Respons activity-items urut kronologis (terlama dulu, terbaru
+    // terakhir), seperti yang dipakai widget: ambil N item terbaru
+    // (slice dari belakang), lalu balik supaya item terbaru di atas,
+    // kecuali settingan newestPlacement-nya "bottom".
+    if (items.length > max) items = items.slice(-max);
+    if (!giftSettings || giftSettings.newestPlacement !== "bottom") items = items.slice().reverse();
     renderGifts(items, max);
     // Jam ini hanya diperbarui saat tarik data berhasil, supaya jam
     // yang tampil selalu jam data terakhir yang benar-benar baru.
     $("gift-updated").textContent = "Terakhir diperbarui " + clockNow() + ".";
-    setStatus(items.length ? "Riwayat diperbarui." : "Belum ada hadiah.");
+    const base = items.length ? "Riwayat diperbarui." : "Belum ada hadiah.";
+    setStatus(giftSettings ? base + " Settingan widget dipakai." : base + " Settingan widget gagal ditarik, tampil semua.");
   } catch (e) {
     setStatus("Gagal memuat riwayat: " + (e && e.message ? e.message : "tidak diketahui"));
   }

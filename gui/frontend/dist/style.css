@@ -121,6 +121,17 @@ label.check input {
   accent-color: #1f6feb;
 }
 
+/* Baris label indikator: flex supaya titik, teks label, dan tag
+   Valid/Invalid selalu rata tengah secara vertikal. */
+.field-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.field-label .dot { margin-right: 0; }
+.field-label .tag { margin-left: 0; }
+
 .hint-inline {
   color: #a8a8a8;
   font-size: 12px;
@@ -326,7 +337,7 @@ footer {
 .swipe:hover .swipe-first { transform: translateY(-100%); }
 
 #save-btn .swipe-second { background: #1a5fd0; color: #fff; }
-#test-btn .swipe-second { background: #3a3a3f; }
+.swipe .swipe-second { background: #3a3a3f; }
 
 /* Shining button (diadaptasi dari Animata, MIT): bilah kilau putih
    miring menyapu tombol dari kiri ke kanan saat hover. */
