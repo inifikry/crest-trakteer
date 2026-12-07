@@ -70,7 +70,7 @@ func TestParsePusherPing(t *testing.T) {
 }
 
 func TestParseRealReplayPayloads(t *testing.T) {
-	// Dua payload asli dari debug.log fikry, 7 Des 2026 10:28 WIB.
+	// Dua payload asli dari debug.log, 7 Des 2026 10:28 WIB, dengan nama dan ID dianonimkan.
 	// Kuncinya: quantity dan price berupa string, tipe new-tip-replay,
 	// media kedua berupa objek music_box yang harus diabaikan.
 	frames := []struct {
@@ -80,16 +80,16 @@ func TestParseRealReplayPayloads(t *testing.T) {
 		body     string
 	}{
 		{
-			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"eml73oyjxago4d9q\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"1\",\"supporter_message\":\"[ Replay ] hai\",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 2.000\",\"media\":null,\"id\":\"12c54dee-13b4-4b2f-9e95-dcac61c4ef63\",\"type\":\"new-tip-replay\"}"}`,
+			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-001\",\"supporter_name\":\"Budi\",\"unit\":\"Bunga lily\",\"quantity\":\"1\",\"supporter_message\":\"[ Replay ] hai\",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 2.000\",\"media\":null,\"id\":\"11111111-1111-1111-1111-111111111111\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 1,
 			price:    2000,
-			body:     "inifikry • 1 Bunga lily • Rp2.000\n[ Replay ] hai",
+			body:     "Budi • 1 Bunga lily • Rp2.000\n[ Replay ] hai",
 		},
 		{
-			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"zdex5mexoa9j3kmg\",\"supporter_name\":\"inifikry\",\"unit\":\"Bunga lily\",\"quantity\":\"0.9\",\"supporter_message\":\"[ Replay ] \",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 1.700\",\"media\":{\"on_livetip\":\"true\",\"music_box\":{\"video_id\":\"OjoLYGcbJcI\",\"title\":\"Monitoring\",\"artist\":\"DECO*27\"}},\"id\":\"c73da290-d0b8-48c5-a2c2-723ebff8f751\",\"type\":\"new-tip-replay\"}"}`,
+			raw:      `{"channel":"creator-stream.abc","event":"Illuminate\\Notifications\\Events\\BroadcastNotificationCreated","data":"{\"tip_id\":\"test-tip-002\",\"supporter_name\":\"Budi\",\"unit\":\"Bunga lily\",\"quantity\":\"0.9\",\"supporter_message\":\"[ Replay ] \",\"supporter_avatar\":\"https://example.invalid/a.png\",\"unit_icon\":\"https://example.invalid/u.png\",\"price\":\"Rp 1.700\",\"media\":{\"on_livetip\":\"true\",\"music_box\":{\"video_id\":\"OjoLYGcbJcI\",\"title\":\"Monitoring\",\"artist\":\"DECO*27\"}},\"id\":\"22222222-2222-2222-2222-222222222222\",\"type\":\"new-tip-replay\"}"}`,
 			quantity: 0.9,
 			price:    1700,
-			body:     "inifikry • 0.9 Bunga lily • Rp1.700\n[ Replay ]",
+			body:     "Budi • 0.9 Bunga lily • Rp1.700\n[ Replay ]",
 		},
 	}
 	for i, f := range frames {
