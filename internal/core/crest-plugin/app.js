@@ -72,6 +72,11 @@ const FEED_TEMPLATES = {
 let widget = "alert";
 let token = null;
 let giftTimer = null;
+// Replay yang sedang berjalan, per id antrean. Tombol di-disable
+// saat request jalan, tapi renderGifts membangun ulang daftar tiap
+// 15 detik; tanpa set ini tombol baru yang muncul saat render ulang
+// masih bisa diklik dan mengirim replay kedua untuk item yang sama.
+const replaying = new Set();
 // Settingan widget Activity Trakteer (diatur pemilik di dashboard),
 // ditarik tiap kali riwayat dimuat. Null berarti belum/tidak berhasil
 // ditarik, dan daftar tampil seperti biasa.
@@ -311,6 +316,8 @@ async function replayGift(it, btn) {
     return;
   }
   const queueId = queueItemId(it);
+  if (replaying.has(queueId)) return;
+  replaying.add(queueId);
   btn.disabled = true;
   setStatus("Mencari antrean item...");
   try {
@@ -336,6 +343,7 @@ async function replayGift(it, btn) {
   } catch (e) {
     setStatus("Replay gagal: " + (e && e.message ? e.message : "tidak diketahui"));
   } finally {
+    replaying.delete(queueId);
     btn.disabled = false;
   }
 }
@@ -375,6 +383,7 @@ function renderGifts(items, max) {
       rb.type = "button";
       rb.className = "linklike gift-replay";
       rb.textContent = "Replay";
+      rb.disabled = replaying.has(queueItemId(it));
       rb.addEventListener("click", () => replayGift(it, rb));
       box.appendChild(rb);
     }

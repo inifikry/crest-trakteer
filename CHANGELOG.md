@@ -50,6 +50,25 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
   sehingga item leaderboard dan durasi yang templatenya mati
   tersembunyi, jumlah item mengikuti `visibleItemCount`, dan jam
   mengikuti format 12/24 jam dari settingan.
+- Replay dari halaman tip (jalur Pusher `new-tip-replay`) yang
+  diklik kurang dari 10 menit setelah tip aslinya kini tetap
+  diberitahu: sebelumnya dedup tip_id 10 menit membuangnya
+  diam-diam, padahal desain rc.1 mengecualikan replay dari dedup
+  itu (pengecualian tersebut baru diterapkan di jalur WebSocket).
+  Dobelnya tetap dicegah sidik jari lintas jalur 60 detik.
+- Koneksi WebSocket (overlay dan Pusher) kini memakai batas baca
+  1 MB per pesan, supaya frame raksasa tidak membuat watcher
+  menghabiskan memori tanpa batas.
+- Goroutine penutup koneksi kini berhenti saat sesi berakhir,
+  supaya tidak menumpuk tiap reconnect.
+- Tombol Replay di Latest Gift tidak lagi bisa mengirim replay
+  kedua bila daftar di-render ulang saat request pertama masih
+  jalan.
+
+### Keamanan
+- Dependensi `github.com/gorilla/websocket` naik dari v1.5.3 ke
+  v1.5.4-0.20240701034025-d67f41855da4 (GO-2026-6278: mask key
+  WebSocket memakai PRNG yang lemah secara kriptografi).
 
 ## [0.2.0] - 2026-12-07
 

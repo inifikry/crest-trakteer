@@ -255,11 +255,23 @@ func (w *Watcher) connectOnce(ctx context.Context) error {
 		return fmt.Errorf("gagal connect: %w", err)
 	}
 	defer conn.Close()
+	// Batas ukuran pesan: frame raksasa dari server (atau perantara
+	// yang rusak) tidak boleh membuat watcher menghabiskan memori
+	// tanpa batas; frame tip asli hanya beberapa KB.
+	conn.SetReadLimit(1 << 20)
+	// done ditutup saat connectOnce kembali (koneksi putus atau
+	// context dibatalkan); dipakai goroutine penutup dan ping.
+	done := make(chan struct{})
+	defer close(done)
 	// Tutup koneksi segera bila context dibatalkan (misalnya tombol
 	// Berhenti di GUI), supaya ReadMessage tidak menunggu sampai
-	// server menutup sendiri.
+	// server menutup sendiri. Goroutine ini ikut berhenti saat done
+	// ditutup, supaya tidak menumpuk tiap reconnect.
 	go func() {
-		<-ctx.Done()
+		select {
+		case <-ctx.Done():
+		case <-done:
+		}
 		conn.Close()
 	}()
 	w.emitLog("info", "Terhubung ke Trakteer.")
@@ -302,9 +314,7 @@ func (w *Watcher) connectOnce(ctx context.Context) error {
 	// Kirim ping sendiri tiap 15 detik. Server Trakteer mengirim
 	// activity_timeout 30 di pusher:connection_established, jadi ping
 	// harus lebih cepat dari itu supaya koneksi tidak dianggap diam.
-	// Berhenti saat koneksi ditutup.
-	done := make(chan struct{})
-	defer close(done)
+	// Berhenti saat koneksi ditutup (done sudah dibuat di atas).
 	go func() {
 		ticker := time.NewTicker(15 * time.Second)
 		defer ticker.Stop()
@@ -356,8 +366,11 @@ func (w *Watcher) connectOnce(ctx context.Context) error {
 func (w *Watcher) handleTip(tip Tip) {
 	// Dedup: server kadang mengirim tip yang sama dua kali
 	// (misalnya setelah reconnect). Satu tip_id yang sama dalam
-	// 10 menit hanya diberitahu sekali.
-	if w.seen.isDuplicate(tip) {
+	// 10 menit hanya diberitahu sekali. Replay dikecualikan:
+	// replay memang memakai tip_id yang sama dengan tip aslinya,
+	// dan dobelnya sudah dicegah sidik jari lintas jalur (60 detik)
+	// di bawah, bukan dedup ini.
+	if !tip.IsReplay && w.seen.isDuplicate(tip) {
 		w.emitLog("verbose", fmt.Sprintf("tip duplikat dilewati: %s", tip.TipID))
 		return
 	}

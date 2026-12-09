@@ -367,10 +367,23 @@ func (w *Watcher) overlaySession(ctx context.Context, announced *bool) (error, b
 		return fmt.Errorf("gagal connect overlay: %w", err), false
 	}
 	defer conn.Close()
+	// Batas ukuran pesan: frame raksasa dari server (atau perantara
+	// yang rusak) tidak boleh membuat watcher menghabiskan memori
+	// tanpa batas; frame play asli hanya beberapa KB.
+	conn.SetReadLimit(1 << 20)
+	// done ditutup saat overlaySession kembali; dipakai goroutine
+	// penutup dan ping.
+	done := make(chan struct{})
+	defer close(done)
 	// Tutup koneksi segera bila context dibatalkan, supaya
 	// ReadMessage tidak menunggu sampai server menutup sendiri.
+	// Goroutine ini ikut berhenti saat done ditutup, supaya tidak
+	// menumpuk tiap reconnect.
 	go func() {
-		<-ctx.Done()
+		select {
+		case <-ctx.Done():
+		case <-done:
+		}
 		conn.Close()
 	}()
 	if !*announced {
@@ -395,8 +408,7 @@ func (w *Watcher) overlaySession(ctx context.Context, announced *bool) (error, b
 	_ = conn.SetReadDeadline(time.Now().Add(90 * time.Second))
 
 	// Keepalive: server WidgetClient memakai ping tiap 30 detik.
-	done := make(chan struct{})
-	defer close(done)
+	// Berhenti saat koneksi ditutup (done sudah dibuat di atas).
 	go func() {
 		ticker := time.NewTicker(30 * time.Second)
 		defer ticker.Stop()

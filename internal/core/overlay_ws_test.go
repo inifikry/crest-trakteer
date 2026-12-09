@@ -223,3 +223,38 @@ func TestPusherReplayFlag(t *testing.T) {
 		t.Fatalf("tip success IsReplay = true, want false")
 	}
 }
+
+func TestPusherReplayBypassesSeenDedup(t *testing.T) {
+	events := 0
+	w := NewWatcher("test-dummy-123", "Trakteer", t.TempDir()+"/config.json", func(ev Event) {
+		if ev.Kind == "tip" {
+			events++
+		}
+	})
+	tip := Tip{SupporterName: "Budi", Unit: "Kopi", Quantity: 1, Price: 2000, TipID: "tip-123"}
+	w.handleTip(tip)
+	if events != 1 {
+		t.Fatalf("tip pertama memicu %d event, want 1", events)
+	}
+	// Replay tip yang sama kurang dari 10 menit kemudian (misalnya
+	// dari halaman tip): harus tetap diberitahu. Dedup tip_id 10
+	// menit tidak boleh membuang replay, karena replay memang memakai
+	// tip_id yang sama dengan tip aslinya.
+	replay := tip
+	replay.IsReplay = true
+	w.handleTip(replay)
+	if events != 2 {
+		t.Fatalf("replay tip yang sama memicu %d event total, want 2", events)
+	}
+	// Tip baru lain dengan tip_id berbeda tetap jalan normal.
+	other := Tip{SupporterName: "Ani", Unit: "Kopi", Quantity: 1, Price: 2000, TipID: "tip-124"}
+	w.handleTip(other)
+	if events != 3 {
+		t.Fatalf("tip baru memicu %d event total, want 3", events)
+	}
+	// Duplikat tip baru (bukan replay) tetap dibuang dedup.
+	w.handleTip(tip)
+	if events != 3 {
+		t.Fatalf("duplikat tip baru memicu %d event total, want 3", events)
+	}
+}
