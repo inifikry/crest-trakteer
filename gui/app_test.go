@@ -22,8 +22,8 @@ func newTestApp(t *testing.T) (*App, string) {
 
 func TestGetVersion(t *testing.T) {
 	app, _ := newTestApp(t)
-	if got := app.GetVersion(); got != "0.2.1-rc.2" {
-		t.Errorf("GetVersion = %q, want 0.2.1-rc.2", got)
+	if got := app.GetVersion(); got != "0.2.1" {
+		t.Errorf("GetVersion = %q, want 0.2.1", got)
 	}
 }
 

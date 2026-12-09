@@ -4,7 +4,7 @@ Semua perubahan penting di crest-trakteer dicatat di sini. Format mengikuti
 [Keep a Changelog](https://keepachangelog.com/id/1.1.0/), versi mengikuti
 [Semantic Versioning](https://semver.org/lang/id/).
 
-## [0.2.1] - 2026-12-07
+## [0.2.1] - 2026-12-09
 
 ### Ditambahkan
 - Watcher kini juga membuka WebSocket overlay Trakteer
